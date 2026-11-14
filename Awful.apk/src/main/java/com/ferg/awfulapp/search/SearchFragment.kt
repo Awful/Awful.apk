@@ -1,3 +1,4 @@
+
 /**
  * *****************************************************************************
  * Copyright (c) 2011, Scott Ferguson
@@ -61,7 +62,6 @@ import com.ferg.awfulapp.task.SearchResultPageRequest
 import com.ferg.awfulapp.thread.AwfulSearch
 import com.ferg.awfulapp.thread.AwfulSearchResult
 import com.ferg.awfulapp.thread.AwfulURL
-import com.ferg.awfulapp.widget.AwfulRefreshLayout
 import com.google.android.material.snackbar.Snackbar
 import org.apache.commons.lang3.ArrayUtils
 import timber.log.Timber
@@ -82,20 +82,13 @@ class SearchFragment : AwfulFragment() {
     private var mDialog: ProgressDialog? = null
     private val mSearchResultList: RecyclerView by lazy {
         (requireView().findViewById<RecyclerView>(R.id.search_results)!!)
-                .apply {
-                    adapter = SearchResultAdapter()
-                    layoutManager =
-                        LinearLayoutManager(context)
-                }
+            .apply {
+                adapter = SearchResultAdapter()
+                layoutManager =
+                    LinearLayoutManager(context)
+            }
     }
     private var mSearchResults: MutableList<AwfulSearch> = mutableListOf()
-
-    private val mSRL: AwfulRefreshLayout by lazy {
-        (requireView().findViewById<AwfulRefreshLayout>(R.id.search_srl)!!)
-                .apply {
-                    onLoadMore = ::loadSearchResults
-                }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,9 +103,17 @@ class SearchFragment : AwfulFragment() {
         val result = inflateView(R.layout.search, aContainer, aInflater)
 
         awfulActivity?.setPreferredFont(result)
+
+        refreshLayout = result.findViewById(R.id.search_srl)
+        refreshLayout?.onLoadMore = ::loadSearchResults
+
         return result
     }
 
+    override fun onDestroyView() {
+        refreshLayout = null
+        super.onDestroyView()
+    }
 
     override fun onActivityCreated(aSavedState: Bundle?) {
         super.onActivityCreated(aSavedState)
@@ -141,42 +142,43 @@ class SearchFragment : AwfulFragment() {
 
 
     private fun search() {
+        refreshLayout?.onLoadMore = ::loadSearchResults
         mDialog = ProgressDialog.show(activity, getString(R.string.search_forums_active_dialog_title), getString(R.string.search_forums_active_dialog_message), true, false)
         val searchForumsPrimitive = ArrayUtils.toPrimitive(searchForums.toTypedArray())
         NetworkUtils.queueRequest(SearchRequest(this.requireContext(),
             mSearchQuery.text.toString().lowercase(getDefault()), searchForumsPrimitive)
                 .build(null, object : AwfulRequest.AwfulResultCallback<AwfulSearchResult> {
-                    override fun success(result: AwfulSearchResult) {
-                        removeLoadingDialog()
-                        with(result) {
-                            if (resultsFound) {
-                                mSearchResults = resultList
-                                mQueryPages = pages
-                                mQueryId = queryId
-                                mSearchResultList.adapter?.notifyDataSetChanged()
+                override fun success(result: AwfulSearchResult) {
+                    removeLoadingDialog()
+                    with(result) {
+                        if (resultsFound) {
+                            mSearchResults = resultList
+                            mQueryPages = pages
+                            mQueryId = queryId
+                            mSearchResultList.adapter?.notifyDataSetChanged()
 
-                                mMaxPageQueried = 1
-                                if(queryId == 0 || mMaxPageQueried >= pages) {
-                                    refreshLayout?.onLoadMore = {}
-                                }
+                            mMaxPageQueried = 1
+                            if (queryId == 0 || mMaxPageQueried >= pages) {
+                                refreshLayout?.onLoadMore = {}
                             }
-                            Timber.e("resultsFound: %s\nmQueryPages: %s\nmQueryId: %s", result.resultsFound, mQueryPages, mQueryId)
                         }
+                        Timber.e("resultsFound: %s\nmQueryPages: %s\nmQueryId: %s", result.resultsFound, mQueryPages, mQueryId)
                     }
+                }
 
-                    override fun failure(error: VolleyError?) {
-                        removeLoadingDialog()
-                        Snackbar.make(view!!, R.string.search_forums_failure_message, Snackbar.LENGTH_LONG).setAction("Retry") { search() }.show()
-                    }
+                override fun failure(error: VolleyError?) {
+                    removeLoadingDialog()
+                    Snackbar.make(view!!, R.string.search_forums_failure_message, Snackbar.LENGTH_LONG).setAction("Retry") { search() }.show()
+                }
 
-                    private fun removeLoadingDialog() {
-                        // since this is called from network callbacks, need to check the dialog is attached to the window - hopefully this works!
-                        mDialog?.run {
-                            if (ownerActivity?.isDestroyed != false) dismiss()
-                            mDialog = null
-                        }
+                private fun removeLoadingDialog() {
+                    // since this is called from network callbacks, need to check the dialog is attached to the window - hopefully this works!
+                    mDialog?.run {
+                        if (ownerActivity?.isDestroyed != false) dismiss()
+                        mDialog = null
                     }
-                }))
+                }
+            }))
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
@@ -199,8 +201,8 @@ class SearchFragment : AwfulFragment() {
             R.id.search_submit -> search()
             R.id.select_forums ->
                 SearchForumsFragment(this)
-                        .apply { setStyle(DialogFragment.STYLE_NO_TITLE, 0) }
-                        .show(requireFragmentManager(), "searchforums")
+                    .apply { setStyle(DialogFragment.STYLE_NO_TITLE, 0) }
+                    .show(requireFragmentManager(), "searchforums")
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -240,22 +242,22 @@ class SearchFragment : AwfulFragment() {
         val preItemCount = mSearchResultList.adapter?.itemCount ?: 0
         NetworkUtils.queueRequest(SearchResultPageRequest(this.requireContext(), mQueryId, mMaxPageQueried + 1).build(null, object : AwfulRequest.AwfulResultCallback<MutableList<AwfulSearch>> {
 
-            // TODO: combine this with #search since they share functionality - maybe a SearchQuery object for the current query that holds this state we're changing
-            override fun success(result: MutableList<AwfulSearch>) {
-                mSearchResults.addAll(result)
-                mMaxPageQueried++
-                if (mMaxPageQueried >= mQueryPages) {
-                    mSRL.onLoadMore = {}
+                // TODO: combine this with #search since they share functionality - maybe a SearchQuery object for the current query that holds this state we're changing
+                override fun success(result: MutableList<AwfulSearch>) {
+                    mSearchResults.addAll(result)
+                    mMaxPageQueried++
+                    if (mMaxPageQueried >= mQueryPages) {
+                        refreshLayout?.onLoadMore = {}
+                    }
+                    mSearchResultList.adapter?.notifyDataSetChanged()
+                    refreshLayout?.finishedLoading()
+                    mSearchResultList.smoothScrollToPosition(preItemCount + 1)
                 }
-                mSearchResultList.adapter?.notifyDataSetChanged()
-                mSRL.finishedLoading()
-                mSearchResultList.smoothScrollToPosition(preItemCount + 1)
-            }
 
-            override fun failure(error: VolleyError?) {
-                mSRL.finishedLoading()
-            }
-        }))
+                override fun failure(error: VolleyError?) {
+                    refreshLayout?.finishedLoading()
+                }
+            }))
     }
 
     private class SearchResultHolder(val self: View) : RecyclerView.ViewHolder(self) {
