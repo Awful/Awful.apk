@@ -1,7 +1,7 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 buildscript {
     ext {
-        agp_version = '9.4.1'
+        agp_version = '9.5.1'
     }
     repositories {
         google()
@@ -14,8 +14,8 @@ buildscript {
     }
 }
 plugins {
-    id 'com.android.application' version '9.4.1' apply false
-    id 'com.android.library' version '9.4.1' apply false
+    id 'com.android.application' version '9.5.1' apply false
+    id 'com.android.library' version '9.5.1' apply false
     id 'com.google.devtools.ksp' version '2.3.6'
     id 'org.jetbrains.kotlin.plugin.compose' version "2.4.20"
 }
