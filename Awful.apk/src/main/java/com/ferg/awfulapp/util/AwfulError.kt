@@ -8,6 +8,7 @@ import com.ferg.awfulapp.preferences.AwfulPreferences
 import com.ferg.awfulapp.preferences.IntPreference
 import com.ferg.awfulapp.preferences.LongPreference
 import org.apache.commons.lang3.StringUtils
+import org.apache.commons.lang3.Strings
 import org.jsoup.nodes.Document
 import timber.log.Timber.Forest.w
 import java.text.ParseException
@@ -153,7 +154,7 @@ class AwfulError @JvmOverloads constructor(
                     val date = m.group(2)!!
 
                     // Jan 11, 2013 10:35 AM  vs  Jan 11, 2013 22:35
-                    val pattern = if (StringUtils.endsWithIgnoreCase(
+                    val pattern = if (Strings.CI.endsWith(
                             date,
                             "m"
                         )

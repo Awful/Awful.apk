@@ -41,7 +41,6 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -90,6 +89,7 @@ import timber.log.Timber.Forest.w
 import java.io.File
 import java.util.Locale
 import androidx.core.net.toUri
+import org.apache.commons.lang3.Strings
 
 class PostThreadFragment : AwfulFragment() {
     // UI components
@@ -804,7 +804,7 @@ class PostThreadFragment : AwfulFragment() {
         if (!attachment.isFile || !attachment.canRead()) {
             setAttachment(null, String.format(getString(R.string.file_unreadable), filename))
             return
-        } else if (!StringUtils.endsWithAny(
+        } else if (!Strings.CS.endsWithAny(
                 filename.lowercase(Locale.getDefault()),
                 ".jpg",
                 ".jpeg",

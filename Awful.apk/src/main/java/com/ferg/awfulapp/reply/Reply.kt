@@ -90,7 +90,8 @@ object Reply {
         try {
             val attachmentAction =
                 data.getElementsByAttributeValue("name", "attachmentaction").first() ?: return null
-            return attachmentAction.nextElementSibling()!!.text()
+
+            return attachmentAction.siblingElements().next("a").text()
         } catch (e: Exception) {
             throw AwfulError("Failed to load quote")
         }

@@ -43,7 +43,6 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -95,6 +94,7 @@ import java.io.File
 import java.util.Locale
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import org.apache.commons.lang3.Strings
 
 class PostReplyFragment : AwfulFragment() {
     // UI components
@@ -107,6 +107,7 @@ class PostReplyFragment : AwfulFragment() {
     private var saveRequired = true
     private var attachmentData: Intent? = null
     private var removeAttachment = false
+    private var addAttachment = false
 
     // async stuff
     private var mContentResolver: ContentResolver? = null
@@ -125,8 +126,9 @@ class PostReplyFragment : AwfulFragment() {
     private var postSignature = false
 
 
-    /**//////////////////////////////////////////////////////////////////////// */ // Activity and fragment initialisation
-    /**//////////////////////////////////////////////////////////////////////// */
+    /////////////////////////////////////////////////////////////////////////
+    // Activity and fragment initialization
+    /////////////////////////////////////////////////////////////////////////
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         v("onCreate")
@@ -457,7 +459,7 @@ class PostReplyFragment : AwfulFragment() {
             )
             .setPositiveButton(
                 R.string.submit
-            ) { dialog: DialogInterface?, button: Int ->
+            ) { _: DialogInterface?, _: Int ->
                 if (progressDialog == null && activity != null) {
                     progressDialog = ProgressDialog.show(
                         activity,
@@ -477,10 +479,10 @@ class PostReplyFragment : AwfulFragment() {
             }
             .setNeutralButton(
                 R.string.preview
-            ) { dialog: DialogInterface?, button: Int -> previewPost() }
+            ) { _: DialogInterface?, _: Int -> previewPost() }
             .setNegativeButton(
                 R.string.cancel
-            ) { dialog: DialogInterface?, button: Int -> }
+            ) { _: DialogInterface?, _: Int -> }
             .show()
 
         awfulActivity!!.setPreferredFont(submit.findViewById(androidx.appcompat.R.id.alertTitle))
@@ -600,7 +602,6 @@ class PostReplyFragment : AwfulFragment() {
             }
             return null
         }
-        val cv = ContentValues(replyData)
         if (this.isReplyEmpty) {
             dismissProgressDialog()
             alertView.setTitle(R.string.message_empty)
@@ -608,24 +609,31 @@ class PostReplyFragment : AwfulFragment() {
                 .show()
             return null
         }
-        if (!TextUtils.isEmpty(mFileAttachment)) {
-            cv.put(AwfulMessage.REPLY_ATTACHMENT, mFileAttachment)
-        } else if (mReplyType == AwfulMessage.TYPE_EDIT && removeAttachment) {
-            cv.put(AwfulMessage.REPLY_ATTACHMENT_ACTION, Constants.DELETE)
+        return ContentValues(replyData).apply {
+            if (!TextUtils.isEmpty(mFileAttachment)) {
+                put(AwfulMessage.REPLY_ATTACHMENT, mFileAttachment)
+                val attachmentAction = when {
+                    addAttachment -> Constants.NEW
+                    else -> Constants.KEEP
+                }
+                put(AwfulMessage.REPLY_ATTACHMENT_ACTION, attachmentAction)
+            } else if (mReplyType == AwfulMessage.TYPE_EDIT && removeAttachment) {
+                put(AwfulMessage.REPLY_ATTACHMENT_ACTION, Constants.DELETE)
+            }
+            if (postSignature) {
+                put(AwfulMessage.REPLY_SIGNATURE, Constants.YES)
+            }
+            if (disableEmotes) {
+                put(AwfulMessage.REPLY_DISABLE_SMILIES, Constants.YES)
+            }
+            put(AwfulMessage.REPLY_CONTENT, messageComposer!!.text)
         }
-        if (postSignature) {
-            cv.put(AwfulMessage.REPLY_SIGNATURE, Constants.YES)
-        }
-        if (disableEmotes) {
-            cv.put(AwfulMessage.REPLY_DISABLE_SMILIES, Constants.YES)
-        }
-        cv.put(AwfulMessage.REPLY_CONTENT, messageComposer!!.text)
-        return cv
     }
 
 
-    /**//////////////////////////////////////////////////////////////////////// */ // Lifecycle/navigation stuff
-    /**//////////////////////////////////////////////////////////////////////// */
+    /////////////////////////////////////////////////////////////////////////
+    // Lifecycle/navigation stuff
+    /////////////////////////////////////////////////////////////////////////
     override fun onResume() {
         super.onResume()
         updateThreadTitle()
@@ -695,21 +703,21 @@ class PostReplyFragment : AwfulFragment() {
             )
             .setPositiveButton(
                 R.string.save
-            ) { dialog: DialogInterface?, button: Int ->
+            ) { _: DialogInterface?, _: Int ->
                 // let #autoSave handle it on leaving
                 saveRequired = true
                 leave(RESULT_CANCELLED)
             }
             .setNegativeButton(
                 R.string.discard
-            ) { dialog: DialogInterface?, which: Int ->
+            ) { _: DialogInterface?, _: Int ->
                 deleteSavedReply()
                 saveRequired = false
                 leave(RESULT_CANCELLED)
             }
             .setNeutralButton(
                 R.string.cancel
-            ) { dialog: DialogInterface?, which: Int -> }
+            ) { _: DialogInterface?, _: Int -> }
             .setCancelable(true)
             .show()
 
@@ -786,25 +794,33 @@ class PostReplyFragment : AwfulFragment() {
     }
 
 
-    /**//////////////////////////////////////////////////////////////////////// */ // Menus
-    /**//////////////////////////////////////////////////////////////////////// */
+    /////////////////////////////////////////////////////////////////////////
+    // Menus
+    /////////////////////////////////////////////////////////////////////////
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         v("onCreateOptionsMenu")
         inflater.inflate(R.menu.post_reply, menu)
+        val hasAttachment = !this.mFileAttachment.isNullOrEmpty()
+        var filename : String? = null
+        if (hasAttachment) {
+            mFileAttachment?.takeIf { it.isNotEmpty() }?.let {
+                filename = it.substringAfterLast("/")
+            }
+        }
 
         val attach = menu.findItem(R.id.add_attachment)
         if (attach != null) {
-            attach.isEnabled = prefs.hasPlatinum && mReplyType != AwfulMessage.TYPE_EDIT
-            attach.isVisible = prefs.hasPlatinum && mReplyType != AwfulMessage.TYPE_EDIT
+            attach.isEnabled = prefs.hasPlatinum
+            attach.isVisible = prefs.hasPlatinum
+            if (hasAttachment) {
+                attach.title = "Replace $filename"
+            }
         }
         val remove = menu.findItem(R.id.remove_attachment)
-        if (remove != null && this.mFileAttachment != null) {
+        if (remove != null && hasAttachment) {
             remove.isEnabled = prefs.hasPlatinum
             remove.isVisible = prefs.hasPlatinum
-            val filepath: Array<String?> =
-                this.mFileAttachment!!.split("/".toRegex()).dropLastWhile { it.isEmpty() }
-                    .toTypedArray()
-            val filename = filepath[filepath.size - 1]
+
             remove.title = "Remove $filename"
         }
         val disableEmoticons = menu.findItem(R.id.disableEmots)
@@ -831,11 +847,16 @@ class PostReplyFragment : AwfulFragment() {
                         "Select Picture"
                     ), ADD_ATTACHMENT
                 )
+                if (mReplyType == AwfulMessage.TYPE_EDIT ){
+                    removeAttachment = false
+                    addAttachment = true
+                }
             }
 
             R.id.remove_attachment -> {
                 this.mFileAttachment = null
                 if (mReplyType == AwfulMessage.TYPE_EDIT) {
+                    addAttachment = false
                     removeAttachment = true
                 }
                 val removeToast = Toast.makeText(
@@ -894,12 +915,13 @@ class PostReplyFragment : AwfulFragment() {
         if (!attachment.isFile || !attachment.canRead()) {
             setAttachment(null, String.format(getString(R.string.file_unreadable), filename))
             return
-        } else if (!StringUtils.endsWithAny(
+        } else if (!Strings.CS.endsWithAny(
                 filename.lowercase(Locale.getDefault()),
                 ".jpg",
                 ".jpeg",
                 ".png",
-                ".gif"
+                ".gif",
+                ".webp"
             )
         ) {
             setAttachment(null, String.format(getString(R.string.file_wrong_filetype), filename))
@@ -1157,7 +1179,7 @@ class PostReplyFragment : AwfulFragment() {
                 // no draft saved for this thread
                 return
             }
-            // if there's some quote data, deserialise it into a SavedDraft
+            // if there's some quote data, deserialize it into a SavedDraft
             val quoteData = aData.getString(aData.getColumnIndexOrThrow(AwfulMessage.REPLY_CONTENT))
             if (TextUtils.isEmpty(quoteData)) {
                 return

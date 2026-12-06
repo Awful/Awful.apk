@@ -14,6 +14,7 @@ import com.ferg.awfulapp.constants.Constants
 import com.ferg.awfulapp.preferences.AwfulPreferences
 import com.ferg.awfulapp.preferences.AwfulPreferences.Companion.getInstance
 import org.apache.commons.lang3.StringUtils
+import org.apache.commons.lang3.Strings
 import java.io.File
 import java.util.Collections
 
@@ -239,7 +240,7 @@ enum class AwfulTheme(val displayName: String, val cssFilename: String, @field:S
             }
             // not an app theme, treat it as a user theme
             for (customTheme in CUSTOM_THEMES) {
-                if (StringUtils.endsWithIgnoreCase(themeName, customTheme.cssFilename)) {
+                if (Strings.CI.endsWith(themeName, customTheme.cssFilename)) {
                     return customTheme
                 }
             }

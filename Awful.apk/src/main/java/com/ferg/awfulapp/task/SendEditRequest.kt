@@ -4,7 +4,10 @@ import android.content.ContentValues
 import android.content.Context
 import com.ferg.awfulapp.constants.Constants.DELETE
 import com.ferg.awfulapp.constants.Constants.FUNCTION_EDIT_POST
+import com.ferg.awfulapp.constants.Constants.KEEP
+import com.ferg.awfulapp.constants.Constants.NEW
 import com.ferg.awfulapp.constants.Constants.PARAM_ACTION
+import com.ferg.awfulapp.constants.Constants.PARAM_ATTACHMENT
 import com.ferg.awfulapp.constants.Constants.PARAM_ATTACHMENT_ACTION
 import com.ferg.awfulapp.constants.Constants.PARAM_BOOKMARK
 import com.ferg.awfulapp.constants.Constants.PARAM_MESSAGE
@@ -34,8 +37,18 @@ class SendEditRequest(context: Context, reply: ContentValues)
             }
             listOf(AwfulMessage.REPLY_SIGNATURE, AwfulMessage.REPLY_DISABLE_SMILIES)
                     .forEach { key -> if (reply.containsKey(key)) add(key, YES) }
-            if (reply.getAsString(AwfulMessage.REPLY_ATTACHMENT_ACTION).equals("delete", ignoreCase = true)) {
-                add(PARAM_ATTACHMENT_ACTION, DELETE)
+            val action = reply.getAsString(AwfulMessage.REPLY_ATTACHMENT_ACTION)
+            if(!action.isNullOrEmpty()) {
+                when (action) {
+                    NEW -> {
+                        add(PARAM_ATTACHMENT_ACTION, NEW)
+                        reply.getAsString(AwfulMessage.REPLY_ATTACHMENT)?.let { filePath ->
+                            attachFile(PARAM_ATTACHMENT, filePath)
+                        }
+                    }
+                    DELETE -> add(PARAM_ATTACHMENT_ACTION, DELETE)
+                    else -> add(PARAM_ATTACHMENT_ACTION, KEEP)
+                }
             }
         }
     }

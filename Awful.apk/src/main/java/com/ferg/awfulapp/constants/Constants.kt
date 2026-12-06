@@ -202,7 +202,9 @@ object Constants {
     const val PREVIEW_POST: String = "Preview Post"
 
     const val YES: String = "yes" //heh
-    const val DELETE: String = "delete" //heh
+    const val NEW: String = "new" //heh
+    const val DELETE: String = "delete" // he... we get it, it's the same
+    const val KEEP: String = "keep"
 
 
     //NOT FOR NETWORK USE
