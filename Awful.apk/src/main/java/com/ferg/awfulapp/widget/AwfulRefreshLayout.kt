@@ -96,6 +96,8 @@ class AwfulRefreshLayout @JvmOverloads constructor(
         visibility = INVISIBLE
     }
 
+    private var wasActive = false
+
     private var contentView: View? = null
 
     private var downY = 0f
@@ -254,25 +256,48 @@ class AwfulRefreshLayout @JvmOverloads constructor(
 
         val progress = (overscrollDistance / threshold).coerceIn(0f, 1f)
         val isActive = progress >= 1f
+        val layoutHeight = height
 
-        spinner.visibility = VISIBLE
-        // only start showing the spinner half-way in
-        spinner.alpha = ((progress - 0.5f) * 2f).coerceIn(0f, 1f)
-        spinner.rotation = progress * SPINNER_FULL_ROTATION
+        spinner.apply {
+            visibility = VISIBLE
+            // only start showing the spinner half-way in
+            alpha = ((progress - 0.5f) * 2f).coerceIn(0f, 1f)
+            rotation = progress * SPINNER_FULL_ROTATION
 
-        applySpinnerTint(
-            if (isActive) {
-                spinnerTint
-            } else {
-                spinnerTintInert
+            if (isActive && !wasActive) {
+                animate()
+                    .scaleX(1.35f)
+                    .scaleY(1.35f)
+                    .setDuration(90L)
+                    .withEndAction {
+                        animate()
+                            .scaleX(1.25f)
+                            .scaleY(1.25f)
+                            .setDuration(90L)
+                            .start()
+                    }
+                    .start()
+            } else if (!isActive && wasActive) {
+                animate().cancel()
+                scaleX = 1f
+                scaleY = 1f
             }
-        )
+            wasActive = isActive
 
-        val distance = spinnerTravel * progress
+            applySpinnerTint(
+                if (isActive) {
+                    spinnerTint
+                } else {
+                    spinnerTintInert
+                }
+            )
 
-        spinner.translationY = when (edge) {
-            OverscrollEdge.TOP -> -spinnerOffset + distance
-            OverscrollEdge.BOTTOM -> height - spinnerSize + spinnerOffset - distance
+            val distance = spinnerTravel * progress
+
+            translationY = when (edge) {
+                OverscrollEdge.TOP -> -spinnerOffset + distance
+                OverscrollEdge.BOTTOM -> layoutHeight - spinnerSize + spinnerOffset - distance
+            }
         }
     }
 
@@ -334,6 +359,9 @@ class AwfulRefreshLayout @JvmOverloads constructor(
         overscrollDistance = 0f
         downY = 0f
         lastY = 0f
+        spinner.scaleX = 1f
+        spinner.scaleY = 1f
+        wasActive = false
 
         if (!isLoading && edge != null) {
             spinner
