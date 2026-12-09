@@ -47,6 +47,7 @@ class PostThreadActivity : AwfulSheetActivity() {
         super.onCreate(savedInstanceState)
         val binding = PostThreadActivityBinding.inflate(layoutInflater)
         setContentView(binding.getRoot())
+        applyTopWindowInsetToToolbar()
         mToolbar = binding.postThreadToolbar.awfulToolbar
 
         setSupportActionBar(mToolbar)

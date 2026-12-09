@@ -44,6 +44,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
 import android.widget.Toast
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 import com.android.volley.VolleyError
 import com.ferg.awfulapp.Authentication.isUserLoggedIn
 import com.ferg.awfulapp.CaptchaActivity.Companion.handleCaptchaChallenge
@@ -70,6 +71,13 @@ class AwfulLoginActivity : AwfulActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.login)
+
+        findViewById<View>(android.R.id.content).applySystemBarInsets(
+            left = true,
+            top = true,
+            right = true,
+            bottom = true
+        )
 
         CookieController.logCookies()
 

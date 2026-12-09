@@ -11,6 +11,7 @@ class MessageDisplayActivity : AwfulSheetActivity(), PrivateMessageCallbacks {
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.private_message_activity)
+        applyTopWindowInsetToToolbar()
         mToolbar = findViewById(R.id.awful_toolbar)
         setSupportActionBar(mToolbar)
         setUpActionBar()

@@ -22,6 +22,7 @@ class LepersColonyActivity : AwfulActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.basic_activity)
+        applyTopWindowInsetToToolbar()
 
         setSupportActionBar(toolbar)
         setUpActionBar()

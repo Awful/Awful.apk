@@ -38,6 +38,7 @@ class BasicActivity : AwfulActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.basic_activity)
+        applyTopWindowInsetToToolbar()
         val extras = intent.extras
 
         val fragmentName = extras?.getString(FRAGMENT_CLASS)

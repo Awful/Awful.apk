@@ -6,7 +6,10 @@ import android.graphics.Point
 import android.os.Build
 import android.util.DisplayMetrics
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.ferg.awfulapp.constants.Constants
 import com.ferg.awfulapp.preferences.AwfulPreferences.Companion.getInstance
 import com.ferg.awfulapp.provider.DatabaseHelper
@@ -31,6 +34,10 @@ object AwfulUtils {
 
     val isTiramisu33: Boolean
         get() = isAtLeast(Build.VERSION_CODES.TIRAMISU)
+
+    val isVanillaIC35: Boolean
+        get() = isAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+
 
     fun isTablet(cont: Context, forceCheck: Boolean): Boolean {
         if (!forceCheck) {
@@ -58,6 +65,33 @@ object AwfulUtils {
         val x = (size.x / dm.xdpi).toDouble().pow(2.0)
         val y = (size.y / dm.ydpi).toDouble().pow(2.0)
         return sqrt(x + y)
+    }
+
+    fun View.applySystemBarInsets(
+        left: Boolean = false,
+        top: Boolean = false,
+        right: Boolean = false,
+        bottom: Boolean = false
+    ) {
+        if (!isVanillaIC35) return
+
+        val initialPaddingLeft = paddingLeft
+        val initialPaddingTop = paddingTop
+        val initialPaddingRight = paddingRight
+        val initialPaddingBottom = paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                initialPaddingLeft + if (left) systemBars.left else 0,
+                initialPaddingTop + if (top) systemBars.top else 0,
+                initialPaddingRight + if (right) systemBars.right else 0,
+                initialPaddingBottom + if (bottom) systemBars.bottom else 0
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(this)
     }
 
     /**

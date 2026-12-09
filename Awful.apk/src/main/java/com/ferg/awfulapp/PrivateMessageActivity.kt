@@ -46,6 +46,7 @@ class PrivateMessageActivity : AwfulSheetActivity(), PrivateMessageCallbacks {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.private_message_activity)
+        applyTopWindowInsetToToolbar()
         mPrefs = AwfulPreferences.getInstance(this, this)
 
         val mToolbar = findViewById<Toolbar?>(R.id.awful_toolbar)

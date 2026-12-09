@@ -1,18 +1,16 @@
 package com.ferg.awfulapp.widget
 
 import android.content.Context
-import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import com.ferg.awfulapp.R
 import com.ferg.awfulapp.databinding.PageBarBinding
-import com.ferg.awfulapp.util.AwfulUtils.isAtLeast
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 import java.util.Locale
 
 /**
@@ -54,34 +52,7 @@ class PageBar : FrameLayout {
         onNavButtonClicked(binding.nextPage)
         onNavButtonClicked(binding.prevPage)
         onPageNumberClicked(binding.pageCountText)
-        binding.pageBarContainer.addOnAttachStateChangeListener(object :
-            OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                checkPadding()
-            }
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
-    }
-
-    fun checkPadding() {
-        //check edge-to-edge
-        if (isAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)) {
-            val inset = binding.getRoot().rootWindowInsets
-                .getInsets(WindowInsets.Type.systemGestures())
-            // check navigation buttons
-            if (inset.left <= 0) {
-                val container: View = binding.pageBarContainer
-                val buttonSpacing =
-                    ((20 * resources.displayMetrics.density) + container.paddingBottom).toInt()
-                container.setPadding(
-                    container.paddingLeft,
-                    container.paddingTop,
-                    container.paddingRight,
-                    buttonSpacing
-                )
-            }
-        }
+        binding.pageBarContainer.applySystemBarInsets(bottom = true)
     }
 
     /**

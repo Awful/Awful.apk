@@ -24,6 +24,7 @@ import com.ferg.awfulapp.provider.ColorProvider
 import com.ferg.awfulapp.task.AwfulRequest
 import com.ferg.awfulapp.task.FeatureRequest
 import com.ferg.awfulapp.task.RefreshUserProfileRequest
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 import timber.log.Timber
 import java.io.File
 
@@ -203,6 +204,11 @@ abstract class AwfulActivity : AppCompatActivity(), AwfulPreferences.AwfulPrefer
 
     protected fun updateTheme() = setTheme(AwfulTheme.forForum(null).themeResId)
 
+    protected fun applyTopWindowInsetToToolbar() {
+        val toolbarContainer = findViewById<View>(R.id.awful_toolbar).parent as View
+        toolbarContainer.applySystemBarInsets(top = true)
+    }
+
     // TODO: see if this can be rolled into updateTheme without causing issues
     private fun afterThemeChange() = recreate()
 
@@ -279,4 +285,3 @@ abstract class AwfulActivity : AppCompatActivity(), AwfulPreferences.AwfulPrefer
         val DEBUG = Constants.DEBUG
     }
 }
-

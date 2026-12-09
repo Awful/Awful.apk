@@ -62,6 +62,7 @@ class SettingsActivity : AwfulActivity(), AwfulPreferenceUpdate, SettingsFragmen
         // theme needs to be set BEFORE the super call, or it'll be inconsistent
         super.onCreate(savedInstanceState)
         setContentView(R.layout.settings)
+        applyTopWindowInsetToToolbar()
         val leftPane = findViewById<View?>(R.id.root_fragment_container)
         val mainPane = findViewById<View?>(R.id.main_fragment_container)
         if (leftPane != null && leftPane.isVisible) {

@@ -71,6 +71,7 @@ class ForumsIndexActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.forum_index_activity)
+        applyTopWindowInsetToToolbar()
 
         val viewPager: SwipeLockViewPager = findViewById(R.id.forum_index_pager)
         forumsPager = ForumsPagerController(viewPager, mPrefs, this, this, savedInstanceState)

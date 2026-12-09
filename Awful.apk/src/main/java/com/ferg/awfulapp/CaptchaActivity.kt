@@ -11,6 +11,7 @@ import android.webkit.WebViewClient
 import com.android.volley.VolleyError
 import com.ferg.awfulapp.constants.Constants
 import com.ferg.awfulapp.network.CookieController
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 
 /**
  * Handles interactions with Cloudflare captchas. This is essentially a web view which displays the
@@ -28,6 +29,12 @@ class CaptchaActivity : AwfulActivity() /* truly */ {
         super.onCreate(savedInstanceState)
         captchaIsBeingHandled = true
         setContentView(R.layout.captcha_activity)
+        findViewById<View>(android.R.id.content).applySystemBarInsets(
+            left = true,
+            top = true,
+            right = true,
+            bottom = true
+        )
 
         captchaView = findViewById<View?>(R.id.captchaView) as WebView
         captchaView?.let {
