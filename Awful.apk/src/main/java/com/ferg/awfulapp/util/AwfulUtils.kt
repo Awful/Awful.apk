@@ -21,6 +21,7 @@ import com.ferg.awfulapp.widget.transformers.AccordionTransformer
 import com.ferg.awfulapp.widget.transformers.BackgroundToForegroundTransformer
 import com.ferg.awfulapp.widget.transformers.CubeInTransformer
 import com.ferg.awfulapp.widget.transformers.CubeOutTransformer
+import com.ferg.awfulapp.widget.transformers.DefaultTransformer
 import com.ferg.awfulapp.widget.transformers.DepthPageTransformer
 import com.ferg.awfulapp.widget.transformers.ForegroundToBackgroundTransformer
 import com.ferg.awfulapp.widget.transformers.RotateDownTransformer
@@ -42,9 +43,9 @@ import kotlin.math.sqrt
  */
 object AwfulUtils {
     @JvmStatic
-    fun getViewPagerTransformer(): ABaseTransformer? {
-        val transformerMap = HashMap<String, ABaseTransformer?>()
-        transformerMap["Disabled"] = null
+    fun getViewPagerTransformer(name: String?): ABaseTransformer {
+        val transformerMap = HashMap<String, ABaseTransformer>()
+        transformerMap["Disabled"] = DefaultTransformer()
         transformerMap["Accordion"] = AccordionTransformer()
         transformerMap["BackgroundToForeground"] = BackgroundToForegroundTransformer()
         transformerMap["CubeIn"] = CubeInTransformer()
@@ -59,7 +60,7 @@ object AwfulUtils {
         transformerMap["ZoomOutSlide"] = ZoomOutSlideTransformer()
         transformerMap["ZoomOut"] = ZoomOutTransformer()
 
-        return transformerMap[getInstance().transformer]
+        return transformerMap[name] ?: DefaultTransformer()
     }
 
     @JvmStatic

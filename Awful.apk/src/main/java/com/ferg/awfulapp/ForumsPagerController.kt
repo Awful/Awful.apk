@@ -223,8 +223,8 @@ class ForumsPagerController(
 
     fun onPreferenceChange(prefs: AwfulPreferences) {
         setSwipeEnabled(!prefs.lockScrolling)
-        if (!AwfulUtils.isTablet(prefs.context) && prefs.transformer != "Disabled") {
-            viewPager.setPageTransformer(true, AwfulUtils.getViewPagerTransformer())
+        if (!AwfulUtils.isTablet(prefs.context)) {
+            viewPager.setPageTransformer(true, AwfulUtils.getViewPagerTransformer(prefs.transformer))
         }
     }
 
