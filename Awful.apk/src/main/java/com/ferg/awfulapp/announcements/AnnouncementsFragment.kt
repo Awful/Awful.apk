@@ -40,6 +40,11 @@ import timber.log.Timber.Forest.w
 class AnnouncementsFragment : AwfulFragment() {
     lateinit var binding: AnnouncementsFragmentBinding
 
+    override fun onDestroyView() {
+        binding.announcementsWebview.destroy()
+        super.onDestroyView()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,

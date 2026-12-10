@@ -83,6 +83,12 @@ class CaptchaActivity : AwfulActivity() /* truly */ {
         captchaIsBeingHandled = false
     }
 
+    override fun onDestroy() {
+        captchaView?.destroy()
+        captchaView = null
+        super.onDestroy()
+    }
+
     companion object {
         /**
          * Informs other part of the application that captcha handling is in progress, which can be

@@ -39,6 +39,7 @@ import com.ferg.awfulapp.webview.AwfulWebView
 class ZoomViewFragment : AwfulFragment() {
 
     private var imageUrl = "No image url"
+    private var mImageView: AwfulWebView? = null
 
     companion object {
         const val EXTRA_IMAGE_URL = "image url"
@@ -55,6 +56,7 @@ class ZoomViewFragment : AwfulFragment() {
     override fun onActivityCreated(aSavedState: Bundle?) {
         super.onActivityCreated(aSavedState)
         val mImageView = requireActivity().findViewById<AwfulWebView>(R.id.zoom_view)
+        this.mImageView = mImageView
         val imageUrl = requireActivity().intent.getStringExtra(EXTRA_IMAGE_URL)
 
         val imageHtml = StringBuilder()
@@ -72,6 +74,12 @@ class ZoomViewFragment : AwfulFragment() {
         mImageView.loadDataWithBaseURL(null, imageHtml.toString(), "text/html", "UTF-8", null)
 
         setActionBarTitle(imageUrl!!)
+    }
+
+    override fun onDestroyView() {
+        mImageView?.destroy()
+        mImageView = null
+        super.onDestroyView()
     }
 
     override fun getTitle(): String = imageUrl

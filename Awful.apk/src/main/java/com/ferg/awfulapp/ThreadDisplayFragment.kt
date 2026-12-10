@@ -485,6 +485,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
 
 
     override fun onDestroy() {
+        mThreadView?.destroy()
+        mThreadView = null
         super.onDestroy()
         loaderManager.destroyLoader(Constants.POST_LOADER_ID)
     }

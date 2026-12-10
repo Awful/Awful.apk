@@ -336,6 +336,8 @@ class MessageFragment : AwfulFragment, View.OnClickListener {
     }
 
     override fun onDestroy() {
+        messageWebView?.destroy()
+        messageWebView = null
         super.onDestroy()
         loaderManager.destroyLoader(pmId)
         requireActivity().contentResolver.unregisterContentObserver(mPMDataCallback)
