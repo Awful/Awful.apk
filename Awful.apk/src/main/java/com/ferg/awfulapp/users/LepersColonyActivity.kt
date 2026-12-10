@@ -22,6 +22,7 @@ class LepersColonyActivity : AwfulActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.basic_activity)
+        applyTopWindowInsetToToolbar()
 
         setSupportActionBar(toolbar)
         setUpActionBar()
@@ -34,8 +35,7 @@ class LepersColonyActivity : AwfulActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (fragment.onOptionsItemSelected(item)) return true
-        return super.onOptionsItemSelected(item)
+        return fragment.onOptionsItemSelected(item) || super.onOptionsItemSelected(item)
     }
 
     // TODO: maybe replace this with BasicActivity? The fragment handles the intent parsing and navigation, this routing is never actually used?
