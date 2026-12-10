@@ -150,6 +150,10 @@ abstract class AwfulFragment : Fragment(), AwfulPreferences.AwfulPreferenceUpdat
         progressBar?.setProgress(percent, activity)
     }
 
+    protected fun updateProgressBarTheme(forumId: Int?) {
+        progressBar?.setForumId(forumId)
+    }
+
     protected fun makeToast(text: Int, length: Int = Toast.LENGTH_LONG) {
         makeToast(getString(text), length)
     }

@@ -164,10 +164,10 @@ abstract class AwfulActivity : AppCompatActivity(), AwfulPreferences.AwfulPrefer
     }
 
 
-    private fun updateActionbarTheme() {
+    protected fun updateActionbarTheme(forumId: Int? = null) {
         supportActionBar?.apply {
             customActivityTitle?.let { title ->
-                title.setTextColor(ColorProvider.ACTION_BAR_TEXT.color)
+                title.setTextColor(ColorProvider.ACTION_BAR_TEXT.getColor(forumId))
                 setPreferredFont(title, Typeface.NORMAL)
             }
         }

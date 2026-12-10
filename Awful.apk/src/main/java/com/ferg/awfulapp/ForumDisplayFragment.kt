@@ -30,6 +30,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.DialogInterface
 import android.database.Cursor
+import android.os.Build
 import android.os.Bundle
 import android.view.ContextMenu
 import android.view.ContextMenu.ContextMenuInfo
@@ -44,6 +45,7 @@ import android.widget.AdapterView.AdapterContextMenuInfo
 import android.widget.AdapterView.OnItemClickListener
 import android.widget.ListView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.ColorUtils
 import androidx.loader.app.LoaderManager
 import androidx.loader.content.CursorLoader
 import androidx.loader.content.Loader
@@ -84,6 +86,8 @@ import kotlin.collections.MutableSet
 import kotlin.collections.mutableSetOf
 import kotlin.math.max
 import kotlin.math.min
+import androidx.core.graphics.drawable.toDrawable
+import com.ferg.awfulapp.util.AwfulUtils
 
 /**
  * Uses intent extras:
@@ -796,10 +800,19 @@ class ForumDisplayFragment : AwfulFragment(), NavigationEventHandler {
 
 
     private fun updateColors() {
-        mPageBar?.setTextColour(ColorProvider.ACTION_BAR_TEXT.color)
+        updateProgressBarTheme(currentForumId)
+        mPageBar?.setContentColor(ColorProvider.ACTION_BAR_TEXT.getColor(currentForumId))
         val backgroundColor = ColorProvider.BACKGROUND.getColor(currentForumId)
         mListView?.setBackgroundColor(backgroundColor)
         mListView?.cacheColorHint = backgroundColor
+        mListView?.divider = ColorProvider.LIST_DIVIDER.getColor(currentForumId).toDrawable()
+        mListView?.dividerHeight = resources.getDimensionPixelSize(R.dimen.forum_thread_divider_height)
+        if (AwfulUtils.isAtLeast(Build.VERSION_CODES.Q)) {
+            mListView?.verticalScrollbarThumbDrawable = ColorUtils.setAlphaComponent(
+                ColorProvider.PRIMARY_TEXT.getColor(currentForumId),
+                160
+            ).toDrawable()
+        }
         refreshLayout?.spinnerTint = ColorProvider.getARLActiveColor(currentForumId)
         refreshLayout?.spinnerTintInert = ColorProvider.getARLInertColor(currentForumId)
     }

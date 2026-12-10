@@ -31,11 +31,17 @@ enum class ColorProvider(@param:AttrRes private val colorAttr: Int) {
     PRIMARY_TEXT(R.attr.primaryPostFontColor),
     ALT_TEXT(R.attr.secondaryPostFontColor),
     BACKGROUND(androidx.appcompat.R.attr.background),
+    PRIMARY(androidx.appcompat.R.attr.colorPrimary),
+    PRIMARY_DARK(androidx.appcompat.R.attr.colorPrimaryDark),
+    LIST_DIVIDER(android.R.attr.listDivider),
     UNREAD_BACKGROUND(R.attr.unreadColor),
     UNREAD_BACKGROUND_DIM(R.attr.unreadColorDim),
     UNREAD_TEXT(R.attr.unreadFontColor),
     ACTION_BAR(R.attr.actionBarColor),
     ACTION_BAR_TEXT(R.attr.actionBarFontColor),
+    TOOLBAR_ICON(R.attr.iconColor),
+    JUST_POST_BUTTON(R.attr.justPostButtonColor),
+    JUST_POST_BUTTON_FONT(R.attr.justPostButtonFontColor),
     PROGRESS_BAR(R.attr.progressBarColor),
     SELF_THREAD_BACKGROUND(R.attr.selfThreadBackground);
 

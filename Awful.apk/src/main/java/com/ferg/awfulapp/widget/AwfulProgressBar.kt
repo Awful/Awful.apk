@@ -39,6 +39,7 @@ import com.ferg.awfulapp.provider.ColorProvider
 
 class AwfulProgressBar : View, AwfulPreferenceUpdate {
     private var mProgress = 100
+    private var forumId: Int? = null
     private lateinit var mProgressColor: Paint
     private lateinit var mClearColor: Paint
 
@@ -65,9 +66,15 @@ class AwfulProgressBar : View, AwfulPreferenceUpdate {
 
     private fun setPaint(context: Context?) {
         mProgressColor = Paint()
-        mProgressColor.color = ColorProvider.PROGRESS_BAR.color
+        mProgressColor.color = ColorProvider.PROGRESS_BAR.getColor(forumId)
         mClearColor = Paint()
         mClearColor.color = Color.TRANSPARENT
+    }
+
+    fun setForumId(forumId: Int?) {
+        this.forumId = forumId
+        setPaint(context)
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {

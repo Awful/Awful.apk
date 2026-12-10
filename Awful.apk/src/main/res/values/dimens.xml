@@ -30,6 +30,7 @@
     <dimen name="thread_item_tag_layout_size">40dp</dimen>
     <dimen name="thread_item_tag_layout_padding_bottom">0dp</dimen>
     <dimen name="thread_item_rating_layout_height">15dp</dimen>
+    <dimen name="forum_thread_divider_height">1dp</dimen>
 
 
     <!-- Forum-related values -->

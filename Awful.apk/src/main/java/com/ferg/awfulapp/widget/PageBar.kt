@@ -1,6 +1,7 @@
 package com.ferg.awfulapp.widget
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -170,6 +171,17 @@ class PageBar : FrameLayout {
 
     fun setTextColour(@ColorInt textColour: Int) {
         binding.pageCountText.setTextColor(textColour)
+    }
+
+    fun setContentColor(@ColorInt color: Int) {
+        setTextColour(color)
+        val tint = ColorStateList.valueOf(color)
+        listOf(
+            binding.prevPage,
+            binding.refresh,
+            binding.nextPage,
+            binding.refreshAlt
+        ).forEach { it.imageTintList = tint }
     }
 
     private enum class PageType {

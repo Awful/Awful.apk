@@ -26,7 +26,7 @@
             android:layout_width="fill_parent"
             android:layout_height="match_parent"
             android:cacheColorHint="@android:color/white"
-            android:dividerHeight="1dp"
+            android:dividerHeight="@dimen/forum_thread_divider_height"
             tools:listitem="@layout/thread_item" />
     </com.ferg.awfulapp.widget.AwfulRefreshLayout>
 

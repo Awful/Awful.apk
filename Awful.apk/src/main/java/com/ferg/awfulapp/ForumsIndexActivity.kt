@@ -33,6 +33,7 @@ package com.ferg.awfulapp
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.view.Menu
 import android.os.Bundle
 import android.os.Handler
 import com.google.android.material.snackbar.Snackbar
@@ -47,10 +48,14 @@ import com.ferg.awfulapp.dialog.Changelog
 import com.ferg.awfulapp.messages.PmManager
 import com.ferg.awfulapp.preferences.AwfulPreferences
 import com.ferg.awfulapp.preferences.IntPreference
+import com.ferg.awfulapp.provider.ColorProvider
 import com.ferg.awfulapp.sync.SyncManager
 import timber.log.Timber
 import java.util.*
 import androidx.core.net.toUri
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.forEach
+import android.view.View
 
 
 class ForumsIndexActivity :
@@ -64,7 +69,6 @@ class ForumsIndexActivity :
     private lateinit var navigationDrawer: NavigationDrawer
 
     private var activityInitialized = false
-
     private val handler by lazy { Handler() }
 
 
@@ -171,8 +175,50 @@ class ForumsIndexActivity :
     fun onPageContentChanged() {
         updateNavDrawer()
         updateTitle()
+        updateForumTheme()
     }
 
+    private fun currentForumId(): Int? {
+        return when (forumsPager.currentPagerItem) {
+            Pages.ThreadDisplay -> forumsPager.getThreadDisplayFragment()?.parentForumId
+            Pages.ForumDisplay -> forumsPager.getForumDisplayFragment()?.forumId
+            else -> null
+        }?.takeIf { it > 0 }
+    }
+
+    private fun updateForumTheme() {
+        if (!activityInitialized) return
+
+        val forumId = currentForumId()
+
+        toolbar.setBackgroundColor(ColorProvider.PRIMARY.getColor(forumId))
+        (toolbar.parent as? View)?.setBackgroundColor(ColorProvider.PRIMARY_DARK.getColor(forumId))
+        updateActionbarTheme(forumId)
+
+        navigationDrawer.drawerToggle.drawerArrowDrawable.color = ColorProvider.TOOLBAR_ICON.getColor(forumId)
+        toolbar.overflowIcon?.let {
+            val tintedIcon = DrawableCompat.wrap(it.mutate())
+            DrawableCompat.setTint(tintedIcon, ColorProvider.TOOLBAR_ICON.getColor(forumId))
+            toolbar.overflowIcon = tintedIcon
+        }
+        tintMenuIcons(toolbar.menu, ColorProvider.TOOLBAR_ICON.getColor(forumId))
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val prepared = super.onPrepareOptionsMenu(menu)
+        tintMenuIcons(menu, ColorProvider.TOOLBAR_ICON.getColor(currentForumId()))
+        return prepared
+    }
+
+    private fun tintMenuIcons(menu: Menu, color: Int) {
+        menu.forEach { item ->
+            item.icon?.let { icon ->
+                val tintedIcon = DrawableCompat.wrap(icon.mutate())
+                DrawableCompat.setTint(tintedIcon, color)
+                item.icon = tintedIcon
+            }
+        }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -229,6 +275,7 @@ class ForumsIndexActivity :
         // where these fragment methods crash because they have no activity yet
         Timber.i("onPageChanged: page %s fragment %s", page, pageFragment)
         updateTitle()
+        updateForumTheme()
         if (pageFragment.isAdded) {
             setProgress(pageFragment.progressPercent)
         }
@@ -259,6 +306,9 @@ class ForumsIndexActivity :
         super.onPreferenceChange(preferences, key)
         forumsPager.onPreferenceChange(preferences)
         setupImmersion()
+        if (activityInitialized) {
+            updateForumTheme()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

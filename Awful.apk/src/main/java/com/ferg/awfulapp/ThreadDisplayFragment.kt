@@ -32,6 +32,7 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
+import android.content.res.ColorStateList
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -39,8 +40,10 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.AsyncTask
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -65,6 +68,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.ShareActionProvider
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.get
@@ -138,6 +142,7 @@ import timber.log.Timber.Forest.w
 import java.util.LinkedList
 import java.util.Locale
 import java.util.regex.Pattern
+import androidx.core.graphics.drawable.toDrawable
 
 /**
  * Uses intent extras:
@@ -1488,11 +1493,17 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         i("onPreferenceChange%s", (if (key != null) ":$key" else ""))
         if (null != awfulActivity && pageBar != null) {
             awfulActivity?.setPreferredFont(pageBar?.textView)
-            pageBar?.setTextColour(ColorProvider.ACTION_BAR_TEXT.color)
+            pageBar?.setContentColor(ColorProvider.ACTION_BAR_TEXT.getColor(parentForumId))
         }
         refreshLayout?.let {
             it.spinnerTint = ColorProvider.getARLActiveColor(parentForumId)
             it.spinnerTintInert = ColorProvider.getARLInertColor(parentForumId)
+        }
+        updateThreadScrollbarTheme()
+        updateFabTheme()
+        if (key == getString(BooleanPreference.AMBER_DEFAULT_POS.key)) {
+            // notify about YOSPOS BITHC change
+            parentActivity?.onPageContentChanged()
         }
 
         mThreadView?.let {
@@ -1527,12 +1538,33 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
      */
     private fun updateUiElements() {
         // TODO: probably more things can be put in here, there's a lot to unravel
+        updateProgressBarTheme(parentForumId)
+        updateThreadScrollbarTheme()
+        pageBar?.setContentColor(ColorProvider.ACTION_BAR_TEXT.getColor(parentForumId))
         updatePageBar()
         refreshProbationBar()
+        updateFabTheme()
 
         refreshLayout?.let {
             it.spinnerTint = ColorProvider.getARLActiveColor(parentForumId)
             it.spinnerTintInert = ColorProvider.getARLInertColor(parentForumId)
+        }
+    }
+
+    private fun updateFabTheme() {
+        mFAB?.apply {
+            backgroundTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON.getColor(parentForumId))
+            imageTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON_FONT.getColor(parentForumId))
+        }
+    }
+
+    private fun updateThreadScrollbarTheme() {
+        if (AwfulUtils.isAtLeast(Build.VERSION_CODES.Q)) {
+            val translucentColor = ColorUtils.setAlphaComponent(
+                ColorProvider.PRIMARY_TEXT.getColor(parentForumId),
+                160
+            )
+            mThreadView?.verticalScrollbarThumbDrawable = translucentColor.toDrawable()
         }
     }
 
