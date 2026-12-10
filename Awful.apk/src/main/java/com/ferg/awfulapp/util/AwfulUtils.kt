@@ -16,6 +16,20 @@ import com.ferg.awfulapp.provider.DatabaseHelper
 import com.ferg.awfulapp.thread.AwfulEmote
 import com.ferg.awfulapp.thread.AwfulPost
 import com.ferg.awfulapp.thread.AwfulThread
+import com.ferg.awfulapp.widget.transformers.ABaseTransformer
+import com.ferg.awfulapp.widget.transformers.AccordionTransformer
+import com.ferg.awfulapp.widget.transformers.BackgroundToForegroundTransformer
+import com.ferg.awfulapp.widget.transformers.CubeInTransformer
+import com.ferg.awfulapp.widget.transformers.CubeOutTransformer
+import com.ferg.awfulapp.widget.transformers.DepthPageTransformer
+import com.ferg.awfulapp.widget.transformers.ForegroundToBackgroundTransformer
+import com.ferg.awfulapp.widget.transformers.RotateDownTransformer
+import com.ferg.awfulapp.widget.transformers.RotateUpTransformer
+import com.ferg.awfulapp.widget.transformers.StackTransformer
+import com.ferg.awfulapp.widget.transformers.TabletTransformer
+import com.ferg.awfulapp.widget.transformers.ZoomInTransformer
+import com.ferg.awfulapp.widget.transformers.ZoomOutSlideTransformer
+import com.ferg.awfulapp.widget.transformers.ZoomOutTransformer
 import timber.log.Timber.Forest.e
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -27,6 +41,27 @@ import kotlin.math.sqrt
  * General utility functions and access to app resources.
  */
 object AwfulUtils {
+    @JvmStatic
+    fun getViewPagerTransformer(): ABaseTransformer? {
+        val transformerMap = HashMap<String, ABaseTransformer?>()
+        transformerMap["Disabled"] = null
+        transformerMap["Accordion"] = AccordionTransformer()
+        transformerMap["BackgroundToForeground"] = BackgroundToForegroundTransformer()
+        transformerMap["CubeIn"] = CubeInTransformer()
+        transformerMap["CubeOut"] = CubeOutTransformer()
+        transformerMap["DepthPage"] = DepthPageTransformer()
+        transformerMap["ForegroundToBackground"] = ForegroundToBackgroundTransformer()
+        transformerMap["RotateDown"] = RotateDownTransformer()
+        transformerMap["RotateUp"] = RotateUpTransformer()
+        transformerMap["Stack"] = StackTransformer()
+        transformerMap["Tablet"] = TabletTransformer()
+        transformerMap["ZoomIn"] = ZoomInTransformer()
+        transformerMap["ZoomOutSlide"] = ZoomOutSlideTransformer()
+        transformerMap["ZoomOut"] = ZoomOutTransformer()
+
+        return transformerMap[getInstance().transformer]
+    }
+
     @JvmStatic
     fun isAtLeast(code: Int): Boolean {
         return Build.VERSION.SDK_INT >= code

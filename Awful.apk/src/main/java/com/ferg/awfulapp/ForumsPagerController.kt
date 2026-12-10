@@ -2,6 +2,7 @@ package com.ferg.awfulapp
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -222,6 +223,9 @@ class ForumsPagerController(
 
     fun onPreferenceChange(prefs: AwfulPreferences) {
         setSwipeEnabled(!prefs.lockScrolling)
+        if (!AwfulUtils.isTablet(prefs.context) && prefs.transformer != "Disabled") {
+            viewPager.setPageTransformer(true, AwfulUtils.getViewPagerTransformer())
+        }
     }
 
     fun onConfigurationChange(prefs: AwfulPreferences) {
