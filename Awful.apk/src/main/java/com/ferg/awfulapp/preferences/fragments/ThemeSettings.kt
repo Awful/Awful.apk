@@ -85,6 +85,9 @@ class ThemeSettings : SettingsFragment() {
         val themePref = findPrefById(R.string.pref_key_theme) as ListPreference?
             ?: throw RuntimeException("Theme or layout preference is missing!")
 
+        themeNames.add(getString(R.string.follow_system_theme))
+        themeValues.add(AwfulTheme.SYSTEM_THEME)
+
         // add the default app themes
         for (theme in AwfulTheme.APP_THEMES) {
             themeNames.add(theme.displayName)

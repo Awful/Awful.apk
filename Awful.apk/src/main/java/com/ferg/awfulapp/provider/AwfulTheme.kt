@@ -3,6 +3,7 @@ package com.ferg.awfulapp.provider
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.res.Resources.Theme
 import android.os.Environment
 import android.util.TypedValue
@@ -149,6 +150,7 @@ enum class AwfulTheme(val displayName: String, val cssFilename: String, @field:S
 
     companion object {
         private const val APP_CSS_PATH = "file:///android_asset/css/"
+        const val SYSTEM_THEME = "system"
 
         /**
          * The path to the location where custom themes should be stored.
@@ -221,14 +223,20 @@ enum class AwfulTheme(val displayName: String, val cssFilename: String, @field:S
         }
 
         /**
-         * Get the AwfulTheme associated with a css filename
+         * Get the AwfulTheme associated with a CSS filename
          * 
          * 
-         * This is the main way of obtaining a theme, since preferences use css filenames to identify
+         * This is the main way of obtaining a theme, since preferences use CSS filenames to identify
          * the user's desired theme. This method parses the filename, and returns the app theme
-         * it corresponds to. If it's unrecognised, it's treated as a custom theme.
+         * it corresponds to. If it's unrecognized, it's treated as a custom theme.
          */
         private fun themeForCssFilename(themeName: String?): AwfulTheme {
+            if (themeName == SYSTEM_THEME) {
+                val nightMode = getInstance().resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                val isSystemDarkMode = nightMode == Configuration.UI_MODE_NIGHT_YES
+                return if (isSystemDarkMode) DARK else DEFAULT
+            }
+
             if (StringUtils.isEmpty(themeName)) {
                 return DEFAULT
             }

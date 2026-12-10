@@ -448,6 +448,7 @@
 
     <!-- Theme Settings page -->
     <string name="theme">Theme</string>
+    <string name="follow_system_theme">Follow system theme</string>
     <string name="force_forum_themes">Force forum themes</string>
     <string name="force_forum_themes_summary">Specific theme in YOSPOS, BYOB and FYAD</string>
     <string name="layouts">Layout</string>
