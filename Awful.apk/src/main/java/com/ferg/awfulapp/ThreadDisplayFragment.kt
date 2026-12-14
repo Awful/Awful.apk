@@ -1228,7 +1228,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             hasModControls: Boolean,
             posterRole: String?,
             isPlat: Boolean,
-            avatarUrl: String
+            avatarUrl: String?
         ) {
             val postActions = PostContextMenu.newInstance(
                 this@ThreadDisplayFragment.threadId,
