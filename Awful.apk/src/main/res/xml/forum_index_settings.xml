@@ -20,6 +20,14 @@
     <SwitchPreference
         app:iconSpaceReserved="false"
         android:defaultValue="true"
+        android:key="@string/pref_key_forum_index_show_tags"
+        android:summary="@string/forum_index_show_tags_summary"
+        android:title="@string/forum_index_show_tags"
+        />
+
+    <SwitchPreference
+        app:iconSpaceReserved="false"
+        android:defaultValue="true"
         android:key="@string/pref_key_forum_index_hide_subforums"
         android:summary="@string/forum_index_hide_subforums_summary"
         android:title="@string/forum_index_hide_subforums"

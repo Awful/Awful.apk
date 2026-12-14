@@ -90,6 +90,7 @@ enum class BooleanPreference(val key: Int) {
     SHOW_ALL_SPOILERS(R.string.pref_key_show_all_spoilers),
     THREAD_INFO_RATING(R.string.pref_key_thread_info_rating),
     THREAD_INFO_TAG(R.string.pref_key_thread_info_tag),
+    FORUM_INDEX_SHOW_TAGS(R.string.pref_key_forum_index_show_tags),
     NEW_THREADS_FIRST_UCP(R.string.pref_key_new_threads_first_ucp),
     NEW_THREADS_FIRST_FORUM(R.string.pref_key_new_threads_first_forum),
     UPPER_NEXT_ARROW(R.string.pref_key_upper_next_arrow),

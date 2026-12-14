@@ -59,6 +59,7 @@ import com.ferg.awfulapp.provider.ColorProvider
 fun ExpandableForumIndexList(
     forums: List<Forum>,
     showSubtitles: Boolean,
+    isFavoritesView: Boolean,
     onForumClick: (Forum) -> Unit,
     onForumFavToggle: (Forum) -> Unit,
     listState: LazyListState,
@@ -80,6 +81,7 @@ fun ExpandableForumIndexList(
                 ForumListItem(
                     forum = forum,
                     showSubtitles = showSubtitles,
+                    isFavoritesView = isFavoritesView,
                     onForumClick = onForumClick,
                     onForumFavToggle = onForumFavToggle,
                 )
@@ -92,6 +94,7 @@ fun ExpandableForumIndexList(
 private fun ForumListItem(
     forum: Forum,
     showSubtitles: Boolean,
+    isFavoritesView: Boolean,
     onForumClick: (Forum) -> Unit,
     onForumFavToggle: (Forum) -> Unit,
 ) {
@@ -111,6 +114,7 @@ private fun ForumListItem(
         ForumRow(
             forum = forum,
             showSubtitles = showSubtitles,
+            isFavoritesView = isFavoritesView,
             hasChildren = hasChildren,
             expanded = expanded,
             onExpand = {
@@ -164,6 +168,7 @@ private fun ForumListItem(
                         forum = child,
                         isChild = true,
                         showSubtitles = showSubtitles,
+                        isFavoritesView = isFavoritesView,
                         onClick = {
                             onForumClick(child)
                         },
@@ -185,6 +190,7 @@ private fun ForumRow(
     showSubtitles: Boolean,
     hasChildren: Boolean = false,
     isChild: Boolean = false,
+    isFavoritesView: Boolean = false,
     expanded: Boolean = false,
     onExpand: () -> Unit = {},
     onClick: () -> Unit,
@@ -200,12 +206,18 @@ private fun ForumRow(
             )
 
     ) {
-        if(isChild) {
+        if (isChild) {
             Spacer(Modifier.width(56.dp))
         } else {
             Column(
                 modifier = Modifier
-                    .width(dimensionResource(R.dimen.material_content_left_margin))
+                    .width(
+                        if (isFavoritesView && !AwfulPreferences.getInstance().forumIndexShowTags) {
+                            dimensionResource(R.dimen.material_screen_edge_margin)
+                        } else {
+                            dimensionResource(R.dimen.material_content_left_margin)
+                        }
+                    )
                     .fillMaxHeight()
                     .padding(dimensionResource(R.dimen.material_screen_edge_margin))
                     .clickable(
@@ -215,7 +227,7 @@ private fun ForumRow(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (AwfulPreferences.getInstance().threadInfo_Tag && forum.tagUrl != null) {
+                if (AwfulPreferences.getInstance().forumIndexShowTags && forum.tagUrl != null) {
                     FrogForumTag(forum)
                 }
 
@@ -224,8 +236,6 @@ private fun ForumRow(
                 }
             }
         }
-
-
 
         Column(
             modifier = Modifier

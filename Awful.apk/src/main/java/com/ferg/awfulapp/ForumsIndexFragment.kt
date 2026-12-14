@@ -93,6 +93,7 @@ class ForumsIndexFragment : AwfulFragment(), ForumsUpdateListener {
             ExpandableForumIndexList(
                 forums = forums,
                 showSubtitles = prefs.forumIndexShowSubtitles,
+                isFavoritesView = showFavourites,
                 onForumClick = ::onForumClicked,
                 onForumFavToggle = ::onForumFavToggle,
                 listState = forumListState
@@ -265,7 +266,11 @@ class ForumsIndexFragment : AwfulFragment(), ForumsUpdateListener {
             if (showFavourites) {
                 refreshForumList()
             }
-        } else if(getString(R.string.pref_key_forum_index_show_section_headers) == key || getString(R.string.pref_key_forum_index_show_subtitles) == key) {
+        } else if (
+            getString(R.string.pref_key_forum_index_show_section_headers) == key ||
+            getString(R.string.pref_key_forum_index_show_subtitles) == key ||
+            getString(R.string.pref_key_forum_index_show_tags) == key
+        ) {
             refreshForumList()
         }
     }
