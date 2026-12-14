@@ -28,6 +28,7 @@
  */
 package com.ferg.awfulapp
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -91,8 +92,8 @@ class PostReplyActivity : AwfulSheetActivity() {
         return super.onOptionsItemSelected(item)
     }
 
+    @SuppressLint("MissingSuperCall")
     override fun onBackPressed() {
-        super.onBackPressed()
         onLeaveActivity()
     }
 
