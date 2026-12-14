@@ -88,7 +88,7 @@ class LepersColonyFragment : AwfulFragment() {
             onRefresh = {
                 refreshPage()
             }
-            onRefresh = {
+            onLoadMore = {
                 if(navigationState.page == lastPage) {
                     refreshPage()
                 } else {
@@ -189,13 +189,16 @@ class LepersColonyFragment : AwfulFragment() {
 
                         override fun success(result: LepersColonyRequest.LepersColonyPage) {
                             result.run {
+                                refreshLayout?.finishedLoading()
                                 lastPage = totalPages
                                 pageBar.updatePagePosition(navigationState.page, lastPage)
                                 showData(punishments)
                             }
                         }
 
-                        override fun failure(error: VolleyError?) {}
+                        override fun failure(error: VolleyError?) {
+                            refreshLayout?.finishedLoading()
+                        }
                     })
             queueRequest(request, cancelOnDestroy = false)
         }
