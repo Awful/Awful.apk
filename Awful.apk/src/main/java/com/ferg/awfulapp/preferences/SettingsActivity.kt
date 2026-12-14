@@ -1,5 +1,6 @@
 package com.ferg.awfulapp.preferences
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -111,6 +112,7 @@ class SettingsActivity : AwfulActivity(), AwfulPreferenceUpdate, SettingsFragmen
      * and looks at the SupportFragmentManager's backstack. We're using
      * PreferenceFragments which need to use the standard FragmentManager
      */
+    @SuppressLint("MissingSuperCall")
     override fun onBackPressed() {
         val fm = supportFragmentManager
         val backStackCount = fm.backStackEntryCount

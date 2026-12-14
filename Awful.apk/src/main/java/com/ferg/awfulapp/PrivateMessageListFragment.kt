@@ -53,6 +53,7 @@ import com.ferg.awfulapp.task.PMListRequest
 import com.ferg.awfulapp.thread.AwfulForum
 import com.ferg.awfulapp.thread.AwfulMessage
 import com.ferg.awfulapp.util.AwfulUtils
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ferg.awfulapp.widget.AwfulRefreshLayout
 import timber.log.Timber.Forest.tag
@@ -99,6 +100,7 @@ class PrivateMessageListFragment : AwfulFragment() {
 
 
         mPMList = result.findViewById<View?>(R.id.message_listview) as ListView
+        mPMList?.applySystemBarInsets(bottom = true)
 
 
         mFAB = result.findViewById<View?>(R.id.just_pm) as FloatingActionButton
