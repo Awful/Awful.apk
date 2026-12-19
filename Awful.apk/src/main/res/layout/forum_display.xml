@@ -15,7 +15,7 @@
     <com.ferg.awfulapp.widget.AwfulRefreshLayout
         android:id="@+id/forum_swipe"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_below="@+id/probation_bar"
         android:layout_above="@+id/page_bar"
         android:orientation="vertical"
