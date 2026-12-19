@@ -148,6 +148,7 @@ class AwfulProvider : ContentProvider() {
         AwfulThread.HAS_VIEWED_THREAD to AwfulThread.HAS_VIEWED_THREAD,
         AwfulThread.ARCHIVED to AwfulThread.ARCHIVED,
         AwfulThread.RATING to AwfulThread.RATING,
+        AwfulThread.POLL to AwfulThread.POLL,
         AwfulThread.TAG_URL to "${DatabaseHelper.TABLE_THREADS}.${AwfulThread.TAG_URL} AS ${AwfulThread.TAG_URL}",
         AwfulThread.TAG_EXTRA to "${DatabaseHelper.TABLE_THREADS}.${AwfulThread.TAG_EXTRA} AS ${AwfulThread.TAG_EXTRA}",
         AwfulThread.TAG_CACHEFILE to "${DatabaseHelper.TABLE_THREADS}.${AwfulThread.TAG_CACHEFILE} AS ${AwfulThread.TAG_CACHEFILE}",
@@ -208,6 +209,7 @@ class AwfulProvider : ContentProvider() {
         AwfulThread.HAS_VIEWED_THREAD to AwfulThread.HAS_VIEWED_THREAD,
         AwfulThread.ARCHIVED to AwfulThread.ARCHIVED,
         AwfulThread.RATING to AwfulThread.RATING,
+        AwfulThread.POLL to AwfulThread.POLL,
         AwfulThread.FORUM_TITLE to "null",
         DatabaseHelper.UPDATED_TIMESTAMP to "${DatabaseHelper.TABLE_UCP_THREADS}.${DatabaseHelper.UPDATED_TIMESTAMP} AS ${DatabaseHelper.UPDATED_TIMESTAMP}"
     )
@@ -462,6 +464,18 @@ class AwfulProvider : ContentProvider() {
                             "${AwfulEmote.TEXT}=?",
                             arrayOf<String>(value.getAsString(AwfulEmote.TEXT))
                         )
+                    } else if (uriType == URI_THREAD) {
+                        // update existing threads instead of replacing them, so columns the thread list
+                        // doesn't provide (e.g. poll data) survive a refresh
+                        val updated = db.update(
+                            table,
+                            value,
+                            "${AwfulThread.ID}=?",
+                            int2StrArray(value.getAsInteger(AwfulThread.ID))
+                        )
+                        if (updated > 0) {
+                            continue
+                        }
                     }
                     replace(table, "", value)
                 }

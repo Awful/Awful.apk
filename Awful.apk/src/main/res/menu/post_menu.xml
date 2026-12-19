@@ -58,6 +58,13 @@
         app:showAsAction="never"
         />
     <item
+        android:id="@+id/poll"
+        android:icon="@drawable/ic_poll"
+        android:title="@string/poll_vote"
+        android:contentDescription="@string/poll_menu_description"
+        app:showAsAction="ifRoom"
+        />
+    <item
         android:id="@+id/keep_screen_on"
         android:icon="@drawable/ic_visibility_dark"
         android:title="@string/keep_screen_on"

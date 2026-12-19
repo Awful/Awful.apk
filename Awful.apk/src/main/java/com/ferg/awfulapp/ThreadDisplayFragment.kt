@@ -66,8 +66,16 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.ShareActionProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.get
@@ -104,6 +112,8 @@ import com.ferg.awfulapp.task.BookmarkRequest
 import com.ferg.awfulapp.task.IgnoreRequest
 import com.ferg.awfulapp.task.ImageSizeRequest
 import com.ferg.awfulapp.task.MarkLastReadRequest
+import com.ferg.awfulapp.task.PollResultsRequest
+import com.ferg.awfulapp.task.PollVoteRequest
 import com.ferg.awfulapp.task.RedirectTask
 import com.ferg.awfulapp.task.RefreshUserProfileRequest
 import com.ferg.awfulapp.task.ReportCheckRequest
@@ -117,20 +127,23 @@ import com.ferg.awfulapp.task.VoteRequest
 import com.ferg.awfulapp.thread.AwfulHtmlPage
 import com.ferg.awfulapp.thread.AwfulMessage
 import com.ferg.awfulapp.thread.AwfulPagedItem
+import com.ferg.awfulapp.thread.AwfulPoll
 import com.ferg.awfulapp.thread.AwfulPost
 import com.ferg.awfulapp.thread.AwfulThread
 import com.ferg.awfulapp.thread.AwfulURL
 import com.ferg.awfulapp.thread.AwfulURL.TYPE
 import com.ferg.awfulapp.util.AwfulError
 import com.ferg.awfulapp.util.AwfulUtils
-import com.ferg.awfulapp.util.updateAwfulFabTheme
 import com.ferg.awfulapp.webview.AwfulWebView
 import com.ferg.awfulapp.webview.LoggingWebChromeClient
 import com.ferg.awfulapp.webview.WebViewJsInterface
+import com.ferg.awfulapp.widget.AwfulBottomSheet
+import com.ferg.awfulapp.util.updateAwfulFabTheme
 import com.ferg.awfulapp.widget.MinMaxNumberPicker
 import com.ferg.awfulapp.widget.PageBar
 import com.ferg.awfulapp.widget.PageBar.PageBarCallbacks
 import com.ferg.awfulapp.widget.PagePicker
+import com.ferg.awfulapp.widget.PollSheetContent
 import com.ferg.awfulapp.widget.WebViewSearchBar
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import org.apache.commons.lang3.StringUtils
@@ -142,7 +155,6 @@ import timber.log.Timber.Forest.w
 import java.util.LinkedList
 import java.util.Locale
 import java.util.regex.Pattern
-import androidx.core.graphics.drawable.toDrawable
 
 /**
  * Uses intent extras:
@@ -205,6 +217,13 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
     private var threadBookmarked = false
     private var threadArchived = false
     private var threadLockableUnlockable = false
+    private var threadPoll: AwfulPoll? = null
+
+    private var pollSheetVisible by mutableStateOf(false)
+    private var pollSheetPoll by mutableStateOf<AwfulPoll?>(null)
+    private var pollSheetVotablePoll: AwfulPoll.Votable? = null
+    private var pollVoteSubmitting by mutableStateOf(false)
+    private var pollResultsLoading by mutableStateOf(false)
 
     private var keepScreenOn = false
 
@@ -277,6 +296,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
         mThreadView = view.findViewById(R.id.thread)
         initThreadViewProperties()
+        val pollSheetComposeView = view.findViewById<ComposeView>(R.id.poll_sheet_compose)
+        initPollSheet(pollSheetComposeView)
 
         mUserPostNotice = view.findViewById(R.id.thread_userpost_notice)
         refreshProbationBar()
@@ -582,6 +603,10 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         if (yospos != null) {
             yospos.isVisible = this.parentForumId == Constants.FORUM_ID_YOSPOS
         }
+        var poll = menu.findItem(R.id.poll)
+        if (poll != null) {
+            preparePollMenuItem(poll)
+        }
         val fm = getInstance()
         for (i in 0..<menu.size) {
             fm.setMenuItemFont(menu[i])
@@ -604,6 +629,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             R.id.bookmark -> toggleThreadBookmark()
             R.id.yospos -> toggleYospos()
             R.id.show_self -> showUsersPosts(prefs.userId, prefs.username)
+            R.id.poll -> showPollSheet()
             R.id.search_this_thread -> {
                 val threadFilter =
                     SearchFilter(SearchFilter.FilterType.ThreadId, currentThreadId.toString())
@@ -615,6 +641,131 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
 
         return true
+    }
+
+    private fun initPollSheet(composeView: ComposeView) {
+        composeView.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AwfulBottomSheet(
+                    visible = pollSheetVisible,
+                    onDismiss = ::dismissPollSheet,
+                    backgroundColor = ComposeColor(ColorProvider.BACKGROUND.getColor(parentForumId)),
+                    sheetContent = {
+                        pollSheetPoll?.let { poll ->
+                            PollSheetContent(
+                                poll = poll,
+                                forumId = parentForumId,
+                                isSubmitting = pollVoteSubmitting,
+                                onVote = ::submitPollVote,
+                                isLoadingResults = pollResultsLoading,
+                                onViewResults = {
+                                    (poll as? AwfulPoll.Votable)?.let {
+                                        loadPollResults(threadId, it.pollId)
+                                    }
+                                },
+                                onBackToPollOptions = if (poll is AwfulPoll.Results && pollSheetVotablePoll != null) {
+                                    { pollSheetVotablePoll?.let { pollSheetPoll = it } }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
+                    },
+                    content = {}
+                )
+            }
+        }
+    }
+
+    private fun preparePollMenuItem(pollMenuItem: MenuItem?) {
+        pollMenuItem?.let { poll ->
+            poll.isVisible = threadPoll != null
+            threadPoll?.let { pollData ->
+                val canVote = pollData is AwfulPoll.Votable
+                val icon = requireContext().getDrawable(
+                    if (canVote) {
+                        R.drawable.ic_poll
+                    } else {
+                        R.drawable.ic_poll_outline
+                    }
+                )?.let { DrawableCompat.wrap(it.mutate()).mutate() }
+                icon?.let {
+                    DrawableCompat.setTint(it, ColorProvider.TOOLBAR_ICON.getColor(parentForumId))
+                    poll.icon = it
+                }
+                val label = getString(
+                    if (canVote) {
+                        R.string.poll_vote
+                    } else {
+                        R.string.poll_view_results
+                    }
+                )
+                poll.title = label
+                poll.contentDescription = label
+            }
+        }
+    }
+
+    private fun showPollSheet() {
+        val poll = threadPoll ?: return
+        pollSheetVotablePoll = poll as? AwfulPoll.Votable
+        pollSheetPoll = poll
+        pollVoteSubmitting = false
+        pollResultsLoading = false
+        pollSheetVisible = true
+    }
+
+    private fun dismissPollSheet() {
+        pollSheetVisible = false
+    }
+
+    private fun submitPollVote(selectedOptions: List<String>) {
+        val poll = pollSheetPoll as? AwfulPoll.Votable ?: return
+        val pollThreadId = threadId
+        pollVoteSubmitting = true
+        queueRequest(
+            PollVoteRequest(requireActivity(), poll, selectedOptions).build(this, object : AwfulResultCallback<Void?> {
+                override fun success(result: Void?) {
+                    if (threadId == pollThreadId) {
+                        pollSheetVotablePoll = null
+                    }
+                    loadPollResults(pollThreadId, poll.pollId)
+                }
+
+                override fun failure(error: VolleyError?) {
+                    if (threadId != pollThreadId) { return }
+                    pollVoteSubmitting = false
+                    makeToast(error?.message ?: getString(R.string.poll_vote_failed))
+                }
+            })
+        )
+    }
+
+    private fun loadPollResults(pollThreadId: Int, pollId: Int) {
+        val isCurrentThread = threadId == pollThreadId
+        if (isCurrentThread) {
+            pollResultsLoading = true
+        }
+        queueRequest(
+            PollResultsRequest(requireActivity(), pollId, pollThreadId).build(this, object : AwfulResultCallback<AwfulPoll.Results> {
+                override fun success(result: AwfulPoll.Results) {
+                    if (threadId != pollThreadId) { return }
+                    pollResultsLoading = false
+                    pollVoteSubmitting = false
+                    threadPoll = result
+                    pollSheetPoll = result
+                    invalidateOptionsMenu()
+                }
+
+                override fun failure(error: VolleyError?) {
+                    if (threadId != pollThreadId) { return }
+                    pollResultsLoading = false
+                    pollVoteSubmitting = false
+                    makeToast(error?.message ?: getString(R.string.poll_results_load_failed))
+                }
+            })
+        )
     }
 
 
@@ -1500,7 +1651,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             it.spinnerTintInert = ColorProvider.getARLInertColor(parentForumId)
         }
         updateThreadScrollbarTheme()
-        mFAB?.updateAwfulFabTheme(parentForumId)
+        updateFabTheme()
         if (key == getString(BooleanPreference.AMBER_DEFAULT_POS.key)) {
             // notify about YOSPOS BITHC change
             parentActivity?.onPageContentChanged()
@@ -1543,7 +1694,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         pageBar?.setContentColor(ColorProvider.ACTION_BAR_TEXT.getColor(parentForumId))
         updatePageBar()
         refreshProbationBar()
-        mFAB?.updateAwfulFabTheme(parentForumId)
+        updateFabTheme()
 
         refreshLayout?.let {
             it.spinnerTint = ColorProvider.getARLActiveColor(parentForumId)
@@ -1551,6 +1702,9 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
     }
 
+    private fun updateFabTheme() {
+        mFAB?.updateAwfulFabTheme(parentForumId)
+    }
 
     private fun updateThreadScrollbarTheme() {
         if (AwfulUtils.isAtLeast(Build.VERSION_CODES.Q)) {
@@ -1711,6 +1865,9 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
                     aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.CAN_OPEN_CLOSE)) > 0
                 threadBookmarked = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.BOOKMARKED)) > 0
                 threadArchived = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.ARCHIVED)) > 0
+                threadPoll = AwfulPoll.fromJson(
+                    aData.getString(aData.getColumnIndexOrThrow(AwfulThread.POLL))
+                )
                 mTitle = aData.getString(aData.getColumnIndexOrThrow(AwfulThread.TITLE))
                 this@ThreadDisplayFragment.parentForumId = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.FORUM_ID))
                 if (this@ThreadDisplayFragment.parentForumId != 0) {
@@ -1889,6 +2046,10 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
      * @param postJump    An optional URL fragment representing the post ID to jump to
      */
     private fun loadThread(id: Int, page: Int, postJump: String?, fullSync: Boolean) {
+        if (id != threadId) {
+            dismissPollSheet()
+            pollSheetVotablePoll = null
+        }
         this.threadId = id
         this.pageNumber = page
         this.setPostJump(postJump ?: "")

@@ -11,6 +11,16 @@
     <string name="cancel">Cancel</string>
     <string name="confirm">OK</string>
     <string name="refresh">Refresh</string>
+    <string name="poll_vote">Vote in poll</string>
+    <string name="poll_view_results">View poll results</string>
+    <string name="poll_loading_results">Loading results…</string>
+    <string name="poll_back_to_options">Back to poll options</string>
+    <string name="poll_menu_description">Open thread poll</string>
+    <string name="poll_vote_submit">Vote</string>
+    <string name="poll_submitting">Submitting…</string>
+    <string name="poll_vote_failed">Could not submit your vote.</string>
+    <string name="poll_results_load_failed">Could not load poll results.</string>
+    <string name="poll_total_votes">%1$s total votes</string>
 
     <string name="login">Login</string>
     <string name="login_message">Login with your Awful credentials</string>

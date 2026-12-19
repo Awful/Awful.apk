@@ -91,6 +91,7 @@ class AwfulThread : AwfulPagedItem() {
     var tagCacheFile: String? = null
     var tagExtra: Int = 0
     var category: Int = 0
+    var poll: String? = null
 
 
     fun toContentValues(): ContentValues {
@@ -119,6 +120,7 @@ class AwfulThread : AwfulPagedItem() {
             put(UNREADCOUNT, unreadCount)
             put(HAS_VIEWED_THREAD, asSqlBoolean(hasBeenViewed))
             put(BOOKMARKED, bookmarkType)
+            put(POLL, poll)
         }
         return cv
     }
@@ -166,6 +168,7 @@ class AwfulThread : AwfulPagedItem() {
         const val TAG_URL: String = "tag_url"
         const val TAG_CACHEFILE: String = "tag_cachefile"
         const val TAG_EXTRA: String = "tag_extra"
+        const val POLL: String = "poll"
 
 
         fun fromCursorRow(row: Cursor): AwfulThread? {
@@ -203,6 +206,7 @@ class AwfulThread : AwfulPagedItem() {
             thread.tagCacheFile = row.getString(row.getColumnIndexOrThrow(TAG_CACHEFILE))
             thread.tagExtra = row.getInt(row.getColumnIndexOrThrow(TAG_EXTRA))
             thread.category = row.getInt(row.getColumnIndexOrThrow(CATEGORY))
+            thread.poll = row.getString(row.getColumnIndexOrThrow(POLL))
 
             return thread
         }

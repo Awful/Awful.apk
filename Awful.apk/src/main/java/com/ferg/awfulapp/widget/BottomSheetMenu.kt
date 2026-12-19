@@ -14,13 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material.ModalBottomSheetLayout
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.Text
-import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +26,6 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.get
 import androidx.core.view.size
 import com.ferg.awfulapp.provider.ColorProvider
-import kotlinx.coroutines.launch
 
 @Composable
 fun BottomSheetMenu(
@@ -41,33 +35,9 @@ fun BottomSheetMenu(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-
-    val sheetState = rememberModalBottomSheetState(
-        initialValue = ModalBottomSheetValue.Hidden,
-        skipHalfExpanded = true
-    )
-
-    LaunchedEffect(visible) {
-        if (visible) {
-            sheetState.show()
-        } else {
-            sheetState.hide()
-        }
-    }
-
-    LaunchedEffect(sheetState.currentValue) {
-        if (
-            sheetState.currentValue == ModalBottomSheetValue.Hidden &&
-            visible
-        ) {
-            onDismiss()
-        }
-    }
-
-    ModalBottomSheetLayout(
-        sheetState = sheetState,
-        sheetBackgroundColor = Color(ColorProvider.BACKGROUND.color),
+    AwfulBottomSheet(
+        visible = visible,
+        onDismiss = onDismiss,
         sheetContent = {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -88,11 +58,7 @@ fun BottomSheetMenu(
                         item = item,
                         onClick = {
                             onItemClick?.invoke(item)
-
-                            scope.launch {
-                                sheetState.hide()
-                                onDismiss()
-                            }
+                            onDismiss()
                         }
                     )
                 }

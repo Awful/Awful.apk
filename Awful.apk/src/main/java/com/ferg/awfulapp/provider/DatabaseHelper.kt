@@ -68,6 +68,7 @@ class DatabaseHelper internal constructor(aContext: Context?) :
                     AwfulThread.ARCHIVED + " INTEGER, " +
                     AwfulThread.RATING + " INTEGER, " +
                     AwfulThread.LAST_POST_DATE + " INTEGER, " +
+                    AwfulThread.POLL + " VARCHAR, " +
                     UPDATED_TIMESTAMP + " DATETIME);"
         )
     }
@@ -174,7 +175,7 @@ class DatabaseHelper internal constructor(aContext: Context?) :
 
 
     override fun onUpgrade(aDb: SQLiteDatabase, aOldVersion: Int, aNewVersion: Int) {
-        if (aOldVersion !in 23..39) {
+        if (aOldVersion !in 23..40) {
             wipeRecreateTables(aDb)
             return
         }
@@ -288,6 +289,10 @@ class DatabaseHelper internal constructor(aContext: Context?) :
                 "ALTER TABLE $TABLE_POSTS ADD COLUMN ${AwfulPost.HAS_MOD_CONTROLS} INTEGER DEFAULT 0"
             )
         }
+
+        if (!hasColumn(aDb, TABLE_THREADS, AwfulThread.POLL)) {
+            aDb.execSQL("ALTER TABLE $TABLE_THREADS ADD COLUMN ${AwfulThread.POLL} VARCHAR")
+        }
     }
 
     private fun hasColumn(db: SQLiteDatabase, tableName: String, columnName: String): Boolean {
@@ -332,7 +337,7 @@ class DatabaseHelper internal constructor(aContext: Context?) :
 
     companion object {
         private const val DATABASE_NAME = "awful.db"
-        private const val DATABASE_VERSION = 40
+        private const val DATABASE_VERSION = 41
 
         const val TABLE_FORUM: String = "forum"
         const val TABLE_THREADS: String = "threads"

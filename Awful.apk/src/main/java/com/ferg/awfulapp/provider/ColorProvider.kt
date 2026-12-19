@@ -33,6 +33,7 @@ enum class ColorProvider(@param:AttrRes private val colorAttr: Int) {
     BACKGROUND(androidx.appcompat.R.attr.background),
     PRIMARY(androidx.appcompat.R.attr.colorPrimary),
     PRIMARY_DARK(androidx.appcompat.R.attr.colorPrimaryDark),
+    ACCENT(androidx.appcompat.R.attr.colorAccent),
     LIST_DIVIDER(android.R.attr.listDivider),
     UNREAD_BACKGROUND(R.attr.unreadColor),
     UNREAD_BACKGROUND_DIM(R.attr.unreadColorDim),
@@ -40,6 +41,7 @@ enum class ColorProvider(@param:AttrRes private val colorAttr: Int) {
     ACTION_BAR(R.attr.actionBarColor),
     ACTION_BAR_TEXT(R.attr.actionBarFontColor),
     TOOLBAR_ICON(R.attr.iconColor),
+    DARK_ICON(R.attr.iconColorDark),
     JUST_POST_BUTTON(R.attr.justPostButtonColor),
     JUST_POST_BUTTON_FONT(R.attr.justPostButtonFontColor),
     PROGRESS_BAR(R.attr.progressBarColor),
@@ -66,6 +68,15 @@ enum class ColorProvider(@param:AttrRes private val colorAttr: Int) {
     }
 
     companion object {
+        val POLL_RESULT_BAR_COLORS = listOf(
+            R.color.bookmark_red,
+            R.color.bookmark_default,
+            R.color.bookmark_yellow,
+            R.color.bookmark_orange,
+            R.color.bookmark_cyan,
+            R.color.bookmark_green
+        )
+
         private val BOOKMARK_COLORS: IntArray = getColorResIds(R.array.bookmarkColors)
         private val BOOKMARK_COLORS_DIM: IntArray = getColorResIds(R.array.bookmarkDimColors)
 
