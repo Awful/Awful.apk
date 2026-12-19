@@ -32,7 +32,6 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
-import android.content.res.ColorStateList
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -124,6 +123,7 @@ import com.ferg.awfulapp.thread.AwfulURL
 import com.ferg.awfulapp.thread.AwfulURL.TYPE
 import com.ferg.awfulapp.util.AwfulError
 import com.ferg.awfulapp.util.AwfulUtils
+import com.ferg.awfulapp.util.updateAwfulFabTheme
 import com.ferg.awfulapp.webview.AwfulWebView
 import com.ferg.awfulapp.webview.LoggingWebChromeClient
 import com.ferg.awfulapp.webview.WebViewJsInterface
@@ -1500,7 +1500,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             it.spinnerTintInert = ColorProvider.getARLInertColor(parentForumId)
         }
         updateThreadScrollbarTheme()
-        updateFabTheme()
+        mFAB?.updateAwfulFabTheme(parentForumId)
         if (key == getString(BooleanPreference.AMBER_DEFAULT_POS.key)) {
             // notify about YOSPOS BITHC change
             parentActivity?.onPageContentChanged()
@@ -1543,7 +1543,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         pageBar?.setContentColor(ColorProvider.ACTION_BAR_TEXT.getColor(parentForumId))
         updatePageBar()
         refreshProbationBar()
-        updateFabTheme()
+        mFAB?.updateAwfulFabTheme(parentForumId)
 
         refreshLayout?.let {
             it.spinnerTint = ColorProvider.getARLActiveColor(parentForumId)
@@ -1551,12 +1551,6 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
     }
 
-    private fun updateFabTheme() {
-        mFAB?.apply {
-            backgroundTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON.getColor(parentForumId))
-            imageTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON_FONT.getColor(parentForumId))
-        }
-    }
 
     private fun updateThreadScrollbarTheme() {
         if (AwfulUtils.isAtLeast(Build.VERSION_CODES.Q)) {

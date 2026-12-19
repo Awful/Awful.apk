@@ -54,6 +54,7 @@ import com.ferg.awfulapp.thread.AwfulForum
 import com.ferg.awfulapp.thread.AwfulMessage
 import com.ferg.awfulapp.util.AwfulUtils
 import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
+import com.ferg.awfulapp.util.updateAwfulFabTheme
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ferg.awfulapp.widget.AwfulRefreshLayout
 import timber.log.Timber.Forest.tag
@@ -105,6 +106,7 @@ class PrivateMessageListFragment : AwfulFragment() {
 
         mFAB = result.findViewById<View?>(R.id.just_pm) as FloatingActionButton
         mFAB?.setOnClickListener(onButtonClick)
+        mFAB?.updateAwfulFabTheme()
         mFAB?.visibility = (if (prefs.noFAB) View.GONE else View.VISIBLE)
 
         awfulActivity?.setPreferredFont(result)
