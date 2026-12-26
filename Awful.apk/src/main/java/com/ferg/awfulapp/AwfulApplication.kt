@@ -25,12 +25,30 @@ import com.ferg.awfulapp.util.AwfulUtils
 import com.jakewharton.threetenabp.AndroidThreeTen
 import timber.log.Timber.Forest.d
 import timber.log.Timber.Forest.i
+import timber.log.Timber.Forest.w
 import java.io.File
 import java.util.concurrent.TimeUnit
 
 class AwfulApplication : Application() {
     companion object {
         private const val APP_STATE_PREFERENCES = "app_state_prefs"
+        private const val SHARED_IMAGE_CACHE_DIRECTORY = "images"
+        const val SHARED_IMAGE_FILE_PREFIX = "shared_image_"
+
+        @JvmStatic
+        fun sharedImageCacheDirectory(context: Context): File = File(context.cacheDir, SHARED_IMAGE_CACHE_DIRECTORY)
+
+        @JvmStatic
+        fun clearSharedImageCache(context: Context) {
+            sharedImageCacheDirectory(context).listFiles()
+                ?.filter { it.isFile && it.name.startsWith(SHARED_IMAGE_FILE_PREFIX) }
+                ?.forEach {
+                    if (!it.delete()) {
+                        w("Failed to delete shared image cache file: %s", it.absolutePath)
+                    }
+                }
+        }
+
         /**
          * Get the SharedPreferences used for storing basic app state.
          * These are separate from the default shared preferences, and won't trigger onPreferenceChange callbacks.
@@ -72,6 +90,7 @@ class AwfulApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        clearSharedImageCache(this)
 
         AWFUL_USER_AGENT = this.webViewUserAgent
 

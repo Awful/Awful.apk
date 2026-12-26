@@ -31,6 +31,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.DialogInterface
@@ -46,11 +48,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
+import android.os.Looper
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.TextUtils
 import android.text.format.Formatter
 import android.text.style.ForegroundColorSpan
+import android.webkit.MimeTypeMap
 import android.view.InflateException
 import android.view.LayoutInflater
 import android.view.Menu
@@ -73,6 +77,7 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.drawable.toDrawable
@@ -152,8 +157,12 @@ import timber.log.Timber.Forest.d
 import timber.log.Timber.Forest.e
 import timber.log.Timber.Forest.i
 import timber.log.Timber.Forest.w
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.LinkedList
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.regex.Pattern
 
 /**
@@ -218,6 +227,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
     private var threadArchived = false
     private var threadLockableUnlockable = false
     private var threadPoll: AwfulPoll? = null
+    private val imageShareExecutor = Executors.newSingleThreadExecutor()
+    private val imageShareHandler = Handler(Looper.getMainLooper())
 
     private var pollSheetComposeView: ComposeView? = null
     private var pollSheetVisible by mutableStateOf(false)
@@ -512,6 +523,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
 
 
     override fun onDestroy() {
+        imageShareExecutor.shutdownNow()
         mThreadView?.destroy()
         mThreadView = null
         super.onDestroy()
@@ -1645,6 +1657,119 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             BasicActivity.intentFor(ZoomViewFragment::class.java, requireActivity(), "")
         intent.putExtra(ZoomViewFragment.EXTRA_IMAGE_URL, url)
         startActivity(intent)
+    }
+
+    fun shareImage(url: String) {
+        downloadImage(url, ::shareFile)
+    }
+
+    fun copyImage(url: String) {
+        downloadImage(url) { file, _ -> copyImageToClipboard(file) }
+    }
+
+    private fun downloadImage(imageUrl: String, onImageReady: (File, String) -> Unit) {
+        imageShareExecutor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(imageUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 15_000
+                connection.instanceFollowRedirects = true
+
+                if (connection.responseCode !in 200..299) {
+                    showShareErrorOnMain()
+                    return@execute
+                }
+
+                val cleanMime = connection.contentType
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.takeIf { it.startsWith("image/") }
+                    ?: "image/jpeg"
+                val file = createSharedImageFile(cleanMime)
+                connection.inputStream.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                imageShareHandler.post {
+                    if (!isAdded) {
+                        if (file.exists() && !file.delete()) {
+                            w("Failed to delete stale shared image: %s", file.absolutePath)
+                        }
+                        return@post
+                    }
+                    onImageReady(file, cleanMime)
+                }
+            } catch (error: Exception) {
+                w("Failed to share image: %s", error.message)
+                showShareErrorOnMain()
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+
+    private fun createSharedImageFile(mimeType: String): File {
+        val cacheDir = AwfulApplication
+            .sharedImageCacheDirectory(requireContext())
+            .apply { mkdirs() }
+        val extension = MimeTypeMap
+            .getSingleton()
+            .getExtensionFromMimeType(mimeType)
+            ?: "jpg"
+        return File.createTempFile("shared_image_", ".$extension", cacheDir)
+    }
+
+    private fun copyImageToClipboard(file: File) {
+        val fragmentContext = requireContext()
+        val contentUri = FileProvider.getUriForFile(
+            fragmentContext,
+            "${fragmentContext.packageName}.fileprovider",
+            file
+        )
+        val clipboard = fragmentContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(
+            ClipData.newUri(fragmentContext.contentResolver, "Copied Image", contentUri)
+        )
+        Toast.makeText(fragmentContext, R.string.image_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showShareErrorOnMain() {
+        imageShareHandler.post {
+            if (isAdded) {
+                Toast.makeText(
+                    requireContext(),
+                    R.string.image_share_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun shareFile(file: File, mimeType: String) {
+        val fragmentContext = requireContext()
+        val contentUri = FileProvider.getUriForFile(
+            fragmentContext,
+            "${fragmentContext.packageName}.fileprovider",
+            file
+        )
+        val imageClipData = ClipData.newUri(
+            fragmentContext.contentResolver,
+            "Shared Image",
+            contentUri
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            clipData = imageClipData
+            putExtra(Intent.EXTRA_STREAM, contentUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooserIntent = Intent.createChooser(shareIntent, getString(R.string.share_image)).apply {
+            clipData = imageClipData
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        fragmentContext.startActivity(chooserIntent)
     }
 
     override fun onPreferenceChange(preferences: AwfulPreferences, key: String?) {

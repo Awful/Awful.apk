@@ -105,7 +105,10 @@
     <string name="vote_succeeded_sub">THANK GOD YOU VOTED!</string>
     <string name="copy_url">Copy thread URL</string>
     <string name="copy_url_success">URL has been copied to the clipboard</string>
+    <string name="image_copied">Image copied</string>
+    <string name="image_share_failed">Unable to share image</string>
     <string name="share_thread">Share thread</string>
+    <string name="share_image">Share image</string>
     <string name="find">Find on page</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="yospos">YOSPOS</string>
