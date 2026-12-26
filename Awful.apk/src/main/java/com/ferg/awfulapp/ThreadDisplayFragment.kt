@@ -219,6 +219,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
     private var threadLockableUnlockable = false
     private var threadPoll: AwfulPoll? = null
 
+    private var pollSheetComposeView: ComposeView? = null
     private var pollSheetVisible by mutableStateOf(false)
     private var pollSheetPoll by mutableStateOf<AwfulPoll?>(null)
     private var pollSheetVotablePoll: AwfulPoll.Votable? = null
@@ -296,8 +297,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
         mThreadView = view.findViewById(R.id.thread)
         initThreadViewProperties()
-        val pollSheetComposeView = view.findViewById<ComposeView>(R.id.poll_sheet_compose)
-        initPollSheet(pollSheetComposeView)
+        this.pollSheetComposeView  = view.findViewById<ComposeView>(R.id.poll_sheet_compose)
+        initPollSheet()
 
         mUserPostNotice = view.findViewById(R.id.thread_userpost_notice)
         refreshProbationBar()
@@ -517,6 +518,11 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         loaderManager.destroyLoader(Constants.POST_LOADER_ID)
     }
 
+    override fun onDestroyView() {
+        pollSheetComposeView = null
+        super.onDestroyView()
+    }
+
     @Synchronized
     private fun refreshSessionCookie() {
         if (mThreadView != null) {
@@ -643,8 +649,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         return true
     }
 
-    private fun initPollSheet(composeView: ComposeView) {
-        composeView.apply {
+    private fun initPollSheet() {
+        this.pollSheetComposeView?.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AwfulBottomSheet(
@@ -713,11 +719,13 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         pollSheetPoll = poll
         pollVoteSubmitting = false
         pollResultsLoading = false
+        pollSheetComposeView?.visibility = View.VISIBLE
         pollSheetVisible = true
     }
 
     private fun dismissPollSheet() {
         pollSheetVisible = false
+        pollSheetComposeView?.visibility = View.GONE
     }
 
     private fun submitPollVote(selectedOptions: List<String>) {
