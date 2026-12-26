@@ -99,6 +99,7 @@
 }
 
 .postcontent {
+    contain: content;
     word-wrap: break-word;
     padding: 10px 0px;
     margin: 0px 15px;
@@ -286,13 +287,18 @@ video.playing ~ .video-link {
     visibility: hidden;
 }
 
-.postcontent .bbc-spoiler *:not(.spoiled) {
+.postcontent .bbc-spoiler *:not(.spoiled):not(pre):not(code) {
     display: inline-block;
 }
 
 .postcontent .bbc-spoiler:not(.spoiled) .bbc-block,
 .postcontent .bbc-spoiler:not(.spoiled) .bbc-list {
     display: inline-block;
+}
+
+.postcontent .bbc-spoiler .bbc-block.code,
+.postcontent .bbc-spoiler pre {
+    max-width: 100%;
 }
 
 .postcontent .bbc-spoiler.spoiled {

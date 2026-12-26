@@ -68,6 +68,7 @@ class DatabaseHelper internal constructor(aContext: Context?) :
                     AwfulThread.ARCHIVED + " INTEGER, " +
                     AwfulThread.RATING + " INTEGER, " +
                     AwfulThread.LAST_POST_DATE + " INTEGER, " +
+                    AwfulThread.POLL + " VARCHAR, " +
                     UPDATED_TIMESTAMP + " DATETIME);"
         )
     }
@@ -174,116 +175,135 @@ class DatabaseHelper internal constructor(aContext: Context?) :
 
 
     override fun onUpgrade(aDb: SQLiteDatabase, aOldVersion: Int, aNewVersion: Int) {
-        when (aOldVersion) {
-            23, 24, 25, 26 -> {
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_PM, TABLE_POSTS)
-                createPMTable(aDb)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_FORUM)
-                createForumTable(aDb)
-                dropTables(aDb, TABLE_THREADS)
-                createThreadTable(aDb)
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion !in 23..40) {
+            wipeRecreateTables(aDb)
+            return
+        }
 
-            27, 28, 29 -> {
-                dropTables(aDb, TABLE_PM, TABLE_POSTS)
-                createPMTable(aDb)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_FORUM)
-                createForumTable(aDb)
-                dropTables(aDb, TABLE_THREADS)
-                createThreadTable(aDb)
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion in 23..26) {
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_PM, TABLE_POSTS)
+            createPMTable(aDb)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_FORUM)
+            createForumTable(aDb)
+            dropTables(aDb, TABLE_THREADS)
+            createThreadTable(aDb)
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            30 -> {
-                dropTables(aDb, TABLE_FORUM)
-                createForumTable(aDb)
-                dropTables(aDb, TABLE_THREADS)
-                createThreadTable(aDb)
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion in 27..29) {
+            dropTables(aDb, TABLE_PM, TABLE_POSTS)
+            createPMTable(aDb)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_FORUM)
+            createForumTable(aDb)
+            dropTables(aDb, TABLE_THREADS)
+            createThreadTable(aDb)
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            31 -> {
-                dropTables(aDb, TABLE_THREADS)
-                createThreadTable(aDb)
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion == 30) {
+            dropTables(aDb, TABLE_FORUM)
+            createForumTable(aDb)
+            dropTables(aDb, TABLE_THREADS)
+            createThreadTable(aDb)
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            32 -> {
-                dropTables(aDb, TABLE_DRAFTS)
-                createDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion == 31) {
+            dropTables(aDb, TABLE_THREADS)
+            createThreadTable(aDb)
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            33, 34, 35 -> {
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion == 32) {
+            dropTables(aDb, TABLE_DRAFTS)
+            createDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            36 -> {
-                dropTables(aDb, TABLE_THREAD_DRAFTS)
-                createThreadDraftTable(aDb)
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion in 33..35) {
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            37 -> {
-                dropTables(aDb, TABLE_POSTS)
-                createPostTable(aDb)
-                aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            }
+        if (aOldVersion == 36) {
+            dropTables(aDb, TABLE_THREAD_DRAFTS)
+            createThreadDraftTable(aDb)
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
 
-            38 -> aDb.execSQL("ALTER TABLE " + TABLE_THREADS + " ADD COLUMN " + AwfulThread.LAST_POST_DATE + " INTEGER DEFAULT 0")
-            39 -> aDb.execSQL("ALTER TABLE " + TABLE_POSTS + " ADD COLUMN " + AwfulPost.HAS_MOD_CONTROLS + " INTEGER DEFAULT 0");
-            else -> wipeRecreateTables(aDb)
+        if (aOldVersion == 37) {
+            dropTables(aDb, TABLE_POSTS)
+            createPostTable(aDb)
+        }
+
+        if (!hasColumn(aDb, TABLE_THREADS, AwfulThread.LAST_POST_DATE)) {
+            aDb.execSQL(
+                "ALTER TABLE $TABLE_THREADS ADD COLUMN ${AwfulThread.LAST_POST_DATE} INTEGER DEFAULT 0"
+            )
+        }
+
+        if (!hasColumn(aDb, TABLE_POSTS, AwfulPost.HAS_MOD_CONTROLS)) {
+            aDb.execSQL(
+                "ALTER TABLE $TABLE_POSTS ADD COLUMN ${AwfulPost.HAS_MOD_CONTROLS} INTEGER DEFAULT 0"
+            )
+        }
+
+        if (!hasColumn(aDb, TABLE_THREADS, AwfulThread.POLL)) {
+            aDb.execSQL("ALTER TABLE $TABLE_THREADS ADD COLUMN ${AwfulThread.POLL} VARCHAR")
+        }
+    }
+
+    private fun hasColumn(db: SQLiteDatabase, tableName: String, columnName: String): Boolean {
+        return db.rawQuery("PRAGMA table_info($tableName)", null).use { cursor ->
+            val nameColumn = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameColumn) == columnName) {
+                    return@use true
+                }
+            }
+            false
         }
     }
 
@@ -317,7 +337,7 @@ class DatabaseHelper internal constructor(aContext: Context?) :
 
     companion object {
         private const val DATABASE_NAME = "awful.db"
-        private const val DATABASE_VERSION = 40
+        private const val DATABASE_VERSION = 41
 
         const val TABLE_FORUM: String = "forum"
         const val TABLE_THREADS: String = "threads"

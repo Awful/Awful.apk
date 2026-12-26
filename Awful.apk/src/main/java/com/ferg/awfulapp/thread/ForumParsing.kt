@@ -364,6 +364,8 @@ class ForumParseTask(
         // TODO: 04/06/2017 handle this in the database classes
         return awfulThread.toContentValues().apply {
             put(DatabaseHelper.UPDATED_TIMESTAMP, parseTimestamp)
+            // thread list pages don't show polls, so don't overwrite what the thread page parser stored
+            remove(AwfulThread.POLL)
             // don't update these values if we are loading bookmarks, or it will overwrite the cached forum results.
             if (forumId == Constants.USERCP_ID) {
                 remove(INDEX)
@@ -431,6 +433,7 @@ class ThreadPageParseTask(
                 ?.lastOrNull(Matcher::find)
                 ?.group(1)?.toInt() ?: -1
 
+            poll = AwfulPoll.parse(page)?.toJson() ?: poll
 
             // now calculate some read/unread numbers based on what we can see on the page
             val firstPostOnPageIndex = AwfulPagedItem.pageToIndex(pageNumber, postsPerPage, 0)

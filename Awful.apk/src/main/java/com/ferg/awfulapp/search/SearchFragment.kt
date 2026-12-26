@@ -68,6 +68,7 @@ import timber.log.Timber
 import java.util.Locale.getDefault
 import androidx.core.view.size
 import androidx.core.view.get
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 
 class SearchFragment : AwfulFragment() {
 
@@ -103,6 +104,7 @@ class SearchFragment : AwfulFragment() {
         val result = inflateView(R.layout.search, aContainer, aInflater)
 
         awfulActivity?.setPreferredFont(result)
+        result.findViewById<View>(R.id.search_results).applySystemBarInsets(bottom = true)
 
         refreshLayout = result.findViewById(R.id.search_srl)
         refreshLayout?.onLoadMore = ::loadSearchResults

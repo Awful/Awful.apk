@@ -128,8 +128,8 @@
         <item name="navbarHeaderBackground">@color/dark_background</item>
         <item name="arlInertColor">?secondaryPostFontColor</item>
         <item name="arlActiveColor">?primaryPostFontColor</item>
-        <item name="justPostButtonColor">@color/forums_blue_evendarker</item>
-        <item name="justPostButtonColorPressed">@color/forums_blue_darkest</item>
+        <item name="justPostButtonColor">@android:color/black</item>
+        <item name="justPostButtonColorPressed">@color/self_thread_oled</item>
     </style>
 
 

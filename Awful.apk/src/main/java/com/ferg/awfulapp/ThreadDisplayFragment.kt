@@ -31,8 +31,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentUris
-import android.content.res.ColorStateList
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -47,11 +48,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
+import android.os.Looper
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.TextUtils
 import android.text.format.Formatter
 import android.text.style.ForegroundColorSpan
+import android.webkit.MimeTypeMap
 import android.view.InflateException
 import android.view.LayoutInflater
 import android.view.Menu
@@ -67,8 +70,17 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.ShareActionProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.get
@@ -105,6 +117,8 @@ import com.ferg.awfulapp.task.BookmarkRequest
 import com.ferg.awfulapp.task.IgnoreRequest
 import com.ferg.awfulapp.task.ImageSizeRequest
 import com.ferg.awfulapp.task.MarkLastReadRequest
+import com.ferg.awfulapp.task.PollResultsRequest
+import com.ferg.awfulapp.task.PollVoteRequest
 import com.ferg.awfulapp.task.RedirectTask
 import com.ferg.awfulapp.task.RefreshUserProfileRequest
 import com.ferg.awfulapp.task.ReportCheckRequest
@@ -118,6 +132,7 @@ import com.ferg.awfulapp.task.VoteRequest
 import com.ferg.awfulapp.thread.AwfulHtmlPage
 import com.ferg.awfulapp.thread.AwfulMessage
 import com.ferg.awfulapp.thread.AwfulPagedItem
+import com.ferg.awfulapp.thread.AwfulPoll
 import com.ferg.awfulapp.thread.AwfulPost
 import com.ferg.awfulapp.thread.AwfulThread
 import com.ferg.awfulapp.thread.AwfulURL
@@ -127,10 +142,13 @@ import com.ferg.awfulapp.util.AwfulUtils
 import com.ferg.awfulapp.webview.AwfulWebView
 import com.ferg.awfulapp.webview.LoggingWebChromeClient
 import com.ferg.awfulapp.webview.WebViewJsInterface
+import com.ferg.awfulapp.widget.AwfulBottomSheet
+import com.ferg.awfulapp.util.updateAwfulFabTheme
 import com.ferg.awfulapp.widget.MinMaxNumberPicker
 import com.ferg.awfulapp.widget.PageBar
 import com.ferg.awfulapp.widget.PageBar.PageBarCallbacks
 import com.ferg.awfulapp.widget.PagePicker
+import com.ferg.awfulapp.widget.PollSheetContent
 import com.ferg.awfulapp.widget.WebViewSearchBar
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import org.apache.commons.lang3.StringUtils
@@ -139,10 +157,13 @@ import timber.log.Timber.Forest.d
 import timber.log.Timber.Forest.e
 import timber.log.Timber.Forest.i
 import timber.log.Timber.Forest.w
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.LinkedList
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.regex.Pattern
-import androidx.core.graphics.drawable.toDrawable
 
 /**
  * Uses intent extras:
@@ -205,6 +226,16 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
     private var threadBookmarked = false
     private var threadArchived = false
     private var threadLockableUnlockable = false
+    private var threadPoll: AwfulPoll? = null
+    private val imageShareExecutor = Executors.newSingleThreadExecutor()
+    private val imageShareHandler = Handler(Looper.getMainLooper())
+
+    private var pollSheetComposeView: ComposeView? = null
+    private var pollSheetVisible by mutableStateOf(false)
+    private var pollSheetPoll by mutableStateOf<AwfulPoll?>(null)
+    private var pollSheetVotablePoll: AwfulPoll.Votable? = null
+    private var pollVoteSubmitting by mutableStateOf(false)
+    private var pollResultsLoading by mutableStateOf(false)
 
     private var keepScreenOn = false
 
@@ -277,6 +308,8 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
         mThreadView = view.findViewById(R.id.thread)
         initThreadViewProperties()
+        this.pollSheetComposeView  = view.findViewById<ComposeView>(R.id.poll_sheet_compose)
+        initPollSheet()
 
         mUserPostNotice = view.findViewById(R.id.thread_userpost_notice)
         refreshProbationBar()
@@ -490,10 +523,16 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
 
 
     override fun onDestroy() {
+        imageShareExecutor.shutdownNow()
         mThreadView?.destroy()
         mThreadView = null
         super.onDestroy()
         loaderManager.destroyLoader(Constants.POST_LOADER_ID)
+    }
+
+    override fun onDestroyView() {
+        pollSheetComposeView = null
+        super.onDestroyView()
     }
 
     @Synchronized
@@ -582,6 +621,10 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         if (yospos != null) {
             yospos.isVisible = this.parentForumId == Constants.FORUM_ID_YOSPOS
         }
+        var poll = menu.findItem(R.id.poll)
+        if (poll != null) {
+            preparePollMenuItem(poll)
+        }
         val fm = getInstance()
         for (i in 0..<menu.size) {
             fm.setMenuItemFont(menu[i])
@@ -604,6 +647,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             R.id.bookmark -> toggleThreadBookmark()
             R.id.yospos -> toggleYospos()
             R.id.show_self -> showUsersPosts(prefs.userId, prefs.username)
+            R.id.poll -> showPollSheet()
             R.id.search_this_thread -> {
                 val threadFilter =
                     SearchFilter(SearchFilter.FilterType.ThreadId, currentThreadId.toString())
@@ -615,6 +659,133 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         }
 
         return true
+    }
+
+    private fun initPollSheet() {
+        this.pollSheetComposeView?.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AwfulBottomSheet(
+                    visible = pollSheetVisible,
+                    onDismiss = ::dismissPollSheet,
+                    backgroundColor = ComposeColor(ColorProvider.BACKGROUND.getColor(parentForumId)),
+                    sheetContent = {
+                        pollSheetPoll?.let { poll ->
+                            PollSheetContent(
+                                poll = poll,
+                                forumId = parentForumId,
+                                isSubmitting = pollVoteSubmitting,
+                                onVote = ::submitPollVote,
+                                isLoadingResults = pollResultsLoading,
+                                onViewResults = {
+                                    (poll as? AwfulPoll.Votable)?.let {
+                                        loadPollResults(threadId, it.pollId)
+                                    }
+                                },
+                                onBackToPollOptions = if (poll is AwfulPoll.Results && pollSheetVotablePoll != null) {
+                                    { pollSheetVotablePoll?.let { pollSheetPoll = it } }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
+                    },
+                    content = {}
+                )
+            }
+        }
+    }
+
+    private fun preparePollMenuItem(pollMenuItem: MenuItem?) {
+        pollMenuItem?.let { poll ->
+            poll.isVisible = threadPoll != null
+            threadPoll?.let { pollData ->
+                val canVote = pollData is AwfulPoll.Votable
+                val icon = requireContext().getDrawable(
+                    if (canVote) {
+                        R.drawable.ic_poll
+                    } else {
+                        R.drawable.ic_poll_outline
+                    }
+                )?.let { DrawableCompat.wrap(it.mutate()).mutate() }
+                icon?.let {
+                    DrawableCompat.setTint(it, ColorProvider.TOOLBAR_ICON.getColor(parentForumId))
+                    poll.icon = it
+                }
+                val label = getString(
+                    if (canVote) {
+                        R.string.poll_vote
+                    } else {
+                        R.string.poll_view_results
+                    }
+                )
+                poll.title = label
+                poll.contentDescription = label
+            }
+        }
+    }
+
+    private fun showPollSheet() {
+        val poll = threadPoll ?: return
+        pollSheetVotablePoll = poll as? AwfulPoll.Votable
+        pollSheetPoll = poll
+        pollVoteSubmitting = false
+        pollResultsLoading = false
+        pollSheetComposeView?.visibility = View.VISIBLE
+        pollSheetVisible = true
+    }
+
+    private fun dismissPollSheet() {
+        pollSheetVisible = false
+        pollSheetComposeView?.visibility = View.GONE
+    }
+
+    private fun submitPollVote(selectedOptions: List<String>) {
+        val poll = pollSheetPoll as? AwfulPoll.Votable ?: return
+        val pollThreadId = threadId
+        pollVoteSubmitting = true
+        queueRequest(
+            PollVoteRequest(requireActivity(), poll, selectedOptions).build(this, object : AwfulResultCallback<Void?> {
+                override fun success(result: Void?) {
+                    if (threadId == pollThreadId) {
+                        pollSheetVotablePoll = null
+                    }
+                    loadPollResults(pollThreadId, poll.pollId)
+                }
+
+                override fun failure(error: VolleyError?) {
+                    if (threadId != pollThreadId) { return }
+                    pollVoteSubmitting = false
+                    makeToast(error?.message ?: getString(R.string.poll_vote_failed))
+                }
+            })
+        )
+    }
+
+    private fun loadPollResults(pollThreadId: Int, pollId: Int) {
+        val isCurrentThread = threadId == pollThreadId
+        if (isCurrentThread) {
+            pollResultsLoading = true
+        }
+        queueRequest(
+            PollResultsRequest(requireActivity(), pollId, pollThreadId).build(this, object : AwfulResultCallback<AwfulPoll.Results> {
+                override fun success(result: AwfulPoll.Results) {
+                    if (threadId != pollThreadId) { return }
+                    pollResultsLoading = false
+                    pollVoteSubmitting = false
+                    threadPoll = result
+                    pollSheetPoll = result
+                    invalidateOptionsMenu()
+                }
+
+                override fun failure(error: VolleyError?) {
+                    if (threadId != pollThreadId) { return }
+                    pollResultsLoading = false
+                    pollVoteSubmitting = false
+                    makeToast(error?.message ?: getString(R.string.poll_results_load_failed))
+                }
+            })
+        )
     }
 
 
@@ -1228,7 +1399,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
             hasModControls: Boolean,
             posterRole: String?,
             isPlat: Boolean,
-            avatarUrl: String
+            avatarUrl: String?
         ) {
             val postActions = PostContextMenu.newInstance(
                 this@ThreadDisplayFragment.threadId,
@@ -1488,6 +1659,119 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
         startActivity(intent)
     }
 
+    fun shareImage(url: String) {
+        downloadImage(url, ::shareFile)
+    }
+
+    fun copyImage(url: String) {
+        downloadImage(url) { file, _ -> copyImageToClipboard(file) }
+    }
+
+    private fun downloadImage(imageUrl: String, onImageReady: (File, String) -> Unit) {
+        imageShareExecutor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(imageUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 15_000
+                connection.instanceFollowRedirects = true
+
+                if (connection.responseCode !in 200..299) {
+                    showShareErrorOnMain()
+                    return@execute
+                }
+
+                val cleanMime = connection.contentType
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.takeIf { it.startsWith("image/") }
+                    ?: "image/jpeg"
+                val file = createSharedImageFile(cleanMime)
+                connection.inputStream.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                imageShareHandler.post {
+                    if (!isAdded) {
+                        if (file.exists() && !file.delete()) {
+                            w("Failed to delete stale shared image: %s", file.absolutePath)
+                        }
+                        return@post
+                    }
+                    onImageReady(file, cleanMime)
+                }
+            } catch (error: Exception) {
+                w("Failed to share image: %s", error.message)
+                showShareErrorOnMain()
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+
+    private fun createSharedImageFile(mimeType: String): File {
+        val cacheDir = AwfulApplication
+            .sharedImageCacheDirectory(requireContext())
+            .apply { mkdirs() }
+        val extension = MimeTypeMap
+            .getSingleton()
+            .getExtensionFromMimeType(mimeType)
+            ?: "jpg"
+        return File.createTempFile("shared_image_", ".$extension", cacheDir)
+    }
+
+    private fun copyImageToClipboard(file: File) {
+        val fragmentContext = requireContext()
+        val contentUri = FileProvider.getUriForFile(
+            fragmentContext,
+            "${fragmentContext.packageName}.fileprovider",
+            file
+        )
+        val clipboard = fragmentContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(
+            ClipData.newUri(fragmentContext.contentResolver, "Copied Image", contentUri)
+        )
+        Toast.makeText(fragmentContext, R.string.image_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showShareErrorOnMain() {
+        imageShareHandler.post {
+            if (isAdded) {
+                Toast.makeText(
+                    requireContext(),
+                    R.string.image_share_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun shareFile(file: File, mimeType: String) {
+        val fragmentContext = requireContext()
+        val contentUri = FileProvider.getUriForFile(
+            fragmentContext,
+            "${fragmentContext.packageName}.fileprovider",
+            file
+        )
+        val imageClipData = ClipData.newUri(
+            fragmentContext.contentResolver,
+            "Shared Image",
+            contentUri
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            clipData = imageClipData
+            putExtra(Intent.EXTRA_STREAM, contentUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooserIntent = Intent.createChooser(shareIntent, getString(R.string.share_image)).apply {
+            clipData = imageClipData
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        fragmentContext.startActivity(chooserIntent)
+    }
+
     override fun onPreferenceChange(preferences: AwfulPreferences, key: String?) {
         super.onPreferenceChange(preferences, key)
         i("onPreferenceChange%s", (if (key != null) ":$key" else ""))
@@ -1552,10 +1836,7 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
     }
 
     private fun updateFabTheme() {
-        mFAB?.apply {
-            backgroundTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON.getColor(parentForumId))
-            imageTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON_FONT.getColor(parentForumId))
-        }
+        mFAB?.updateAwfulFabTheme(parentForumId)
     }
 
     private fun updateThreadScrollbarTheme() {
@@ -1717,6 +1998,9 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
                     aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.CAN_OPEN_CLOSE)) > 0
                 threadBookmarked = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.BOOKMARKED)) > 0
                 threadArchived = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.ARCHIVED)) > 0
+                threadPoll = AwfulPoll.fromJson(
+                    aData.getString(aData.getColumnIndexOrThrow(AwfulThread.POLL))
+                )
                 mTitle = aData.getString(aData.getColumnIndexOrThrow(AwfulThread.TITLE))
                 this@ThreadDisplayFragment.parentForumId = aData.getInt(aData.getColumnIndexOrThrow(AwfulThread.FORUM_ID))
                 if (this@ThreadDisplayFragment.parentForumId != 0) {
@@ -1895,6 +2179,10 @@ class ThreadDisplayFragment : AwfulFragment(), NavigationEventHandler {
      * @param postJump    An optional URL fragment representing the post ID to jump to
      */
     private fun loadThread(id: Int, page: Int, postJump: String?, fullSync: Boolean) {
+        if (id != threadId) {
+            dismissPollSheet()
+            pollSheetVotablePoll = null
+        }
         this.threadId = id
         this.pageNumber = page
         this.setPostJump(postJump ?: "")

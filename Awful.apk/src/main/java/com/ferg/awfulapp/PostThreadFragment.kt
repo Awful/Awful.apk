@@ -28,7 +28,6 @@
  * *****************************************************************************/
 package com.ferg.awfulapp
 
-import android.Manifest
 import android.app.Activity
 import android.app.ProgressDialog
 import android.content.ContentResolver
@@ -37,14 +36,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.database.Cursor
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
-import android.provider.DocumentsContract
-import android.provider.MediaStore
 import android.text.Html
 import android.text.TextUtils
 import android.util.Log
@@ -58,7 +51,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
 import androidx.loader.app.LoaderManager
@@ -78,7 +70,7 @@ import com.ferg.awfulapp.task.ThreadRequest
 import com.ferg.awfulapp.thread.AwfulForum
 import com.ferg.awfulapp.thread.AwfulMessage
 import com.ferg.awfulapp.thread.AwfulThread
-import com.ferg.awfulapp.util.AwfulUtils
+import com.ferg.awfulapp.util.AttachmentUtils
 import com.ferg.awfulapp.widget.ThreadIconPicker
 import com.google.android.material.snackbar.Snackbar
 import org.apache.commons.lang3.StringUtils
@@ -86,10 +78,8 @@ import org.threeten.bp.Duration
 import org.threeten.bp.Instant
 import timber.log.Timber.Forest.v
 import timber.log.Timber.Forest.w
-import java.io.File
-import java.util.Locale
-import androidx.core.net.toUri
-import org.apache.commons.lang3.Strings
+import java.io.IOException
+import timber.log.Timber
 
 class PostThreadFragment : AwfulFragment() {
     // UI components
@@ -104,7 +94,6 @@ class PostThreadFragment : AwfulFragment() {
     private var savedDraft: SavedDraft? = null
     private var threadData: ContentValues? = null
     private var saveRequired = true
-    private var attachmentData: Intent? = null
 
     // async stuff
     private var mContentResolver: ContentResolver? = null
@@ -189,50 +178,12 @@ class PostThreadFragment : AwfulFragment() {
 
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (resultCode == Activity.RESULT_OK) {
-            if (requestCode == ADD_ATTACHMENT) {
-                val permissionCheck = ContextCompat.checkSelfPermission(
-                    requireActivity(),
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                )
-                if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
-                    this.attachmentData = data
-                    if (AwfulUtils.isTiramisu33) {
-                        requestPermissions(
-                            arrayOf(Manifest.permission.READ_MEDIA_IMAGES),
-                            Constants.AWFUL_PERMISSION_READ_MEDIA_IMAGES
-                        )
-                    } else {
-                        requestPermissions(
-                            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE),
-                            Constants.AWFUL_PERMISSION_READ_EXTERNAL_STORAGE
-                        )
-                    }
-                    return
-                }
+        if (requestCode == ADD_ATTACHMENT && resultCode == Activity.RESULT_OK) {
+            if (data?.data != null) {
+                addAttachment(data)
+            } else {
+                setAttachment(null, getString(R.string.file_error))
             }
-        }
-    }
-
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String?>,
-        grantResults: IntArray
-    ) {
-        when (requestCode) {
-            Constants.AWFUL_PERMISSION_READ_EXTERNAL_STORAGE, Constants.AWFUL_PERMISSION_READ_MEDIA_IMAGES ->                 // If request is cancelled, the result arrays are empty.
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    addAttachment()
-                } else {
-                    Toast.makeText(
-                        activity,
-                        R.string.no_file_permission_attachment,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-
-            else -> super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         }
     }
 
@@ -582,6 +533,10 @@ class PostThreadFragment : AwfulFragment() {
     private fun leave(activityResult: Int) {
         val activity = awfulActivity
         if (activity != null) {
+            if (!saveRequired) {
+                AttachmentUtils.releaseReadPermission(requireContext(), mFileAttachment, null)
+                mFileAttachment = null
+            }
             activity.setResult(activityResult)
             val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager?
             imm?.hideSoftInputFromWindow(requireView().applicationWindowToken, 0)
@@ -717,10 +672,7 @@ class PostThreadFragment : AwfulFragment() {
         if (remove != null && this.mFileAttachment != null) {
             remove.isEnabled = prefs.hasPlatinum
             remove.isVisible = prefs.hasPlatinum
-            val filepath: Array<String?> =
-                this.mFileAttachment!!.split("/".toRegex()).dropLastWhile { it.isEmpty() }
-                    .toTypedArray()
-            val filename = filepath[filepath.size - 1]
+            val filename = AttachmentUtils.getAttachmentName(requireContext(), mFileAttachment!!)
             remove.title = "Remove $filename"
         }
         val disableEmoticons = menu.findItem(R.id.disableEmots)
@@ -739,25 +691,15 @@ class PostThreadFragment : AwfulFragment() {
         when (item.itemId) {
             R.id.submit_button -> showSubmitDialog()
             R.id.add_attachment -> {
-                val intent = Intent(Intent.ACTION_GET_CONTENT)
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 intent.type = "image/*"
-                startActivityForResult(
-                    Intent.createChooser(
-                        intent,
-                        "Select Picture"
-                    ), ADD_ATTACHMENT
-                )
+                startActivityForResult(intent, ADD_ATTACHMENT)
             }
 
             R.id.remove_attachment -> {
-                this.mFileAttachment = null
-                val removeToast = Toast.makeText(
-                    awfulActivity,
-                    awfulActivity!!.resources.getText(R.string.file_removed),
-                    Toast.LENGTH_SHORT
-                )
-                removeToast.show()
-                invalidateOptionsMenu()
+                setAttachment(null, getString(R.string.file_removed))
             }
 
             R.id.signature -> {
@@ -786,191 +728,44 @@ class PostThreadFragment : AwfulFragment() {
 
     /**//////////////////////////////////////////////////////////////////////// */ // Attachment handling
     /**//////////////////////////////////////////////////////////////////////// */ // TODO: 13/04/2017 make a separate attachment component and stick all this in there
-    private fun addAttachment() {
-        addAttachment(attachmentData!!)
-        attachmentData = null
-    }
-
     private fun addAttachment(data: Intent) {
         val selectedImageUri = data.data
-        val path = getFilePath(selectedImageUri!!)
-        if (path == null) {
+        if (selectedImageUri == null) {
             setAttachment(null, getString(R.string.file_error))
             return
         }
-
-        val attachment = File(path)
-        val filename = attachment.name
-        if (!attachment.isFile || !attachment.canRead()) {
-            setAttachment(null, String.format(getString(R.string.file_unreadable), filename))
-            return
-        } else if (!Strings.CS.endsWithAny(
-                filename.lowercase(Locale.getDefault()),
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".gif"
+        val image = try {
+            AttachmentUtils.prepareImageAttachment(
+                requireContext(),
+                selectedImageUri,
+                setOf("jpg", "jpeg", "png", "gif")
             )
-        ) {
-            setAttachment(null, String.format(getString(R.string.file_wrong_filetype), filename))
+        } catch (e: IOException) {
+            Timber.tag(Companion.TAG).e(e, "Unable to read selected attachment")
+            setAttachment(null, getString(R.string.file_error))
             return
-        } else if (attachment.length() > Constants.ATTACHMENT_MAX_BYTES) {
-            setAttachment(null, String.format(getString(R.string.file_too_big), filename))
+        } catch (e: SecurityException) {
+            Timber.tag(Companion.TAG).e(e, "No access to selected attachment")
+            setAttachment(null, getString(R.string.file_error))
             return
         }
-
-        // check the image size without creating a bitmap
-        val options = BitmapFactory.Options()
-        options.inJustDecodeBounds = true
-        BitmapFactory.decodeFile(path, options)
-        val height = options.outHeight
-        val width = options.outWidth
-        if (width > Constants.ATTACHMENT_MAX_WIDTH || height > Constants.ATTACHMENT_MAX_HEIGHT) {
-            setAttachment(
-                null,
-                String.format(getString(R.string.file_resolution_too_big), filename, width, height)
-            )
+        image.error?.let {
+            setAttachment(null, it)
             return
         }
-
-        setAttachment(path, String.format(getString(R.string.file_attached), filename))
+        setAttachment(
+            image.uri,
+            String.format(getString(R.string.file_attached), image.filename)
+        )
     }
 
 
     private fun setAttachment(attachment: String?, toastMessage: String) {
+        AttachmentUtils.releaseReadPermission(requireContext(), mFileAttachment, attachment)
         mFileAttachment = attachment
         Toast.makeText(activity, toastMessage, Toast.LENGTH_LONG).show()
         invalidateOptionsMenu()
     }
-
-
-    private fun getFilePath(uri: Uri): String? {
-        // DocumentProvider
-        if (DocumentsContract.isDocumentUri(this.activity, uri)) {
-            // ExternalStorageProvider
-            if (isExternalStorageDocument(uri)) {
-                val docId = DocumentsContract.getDocumentId(uri)
-                val split: Array<String?> =
-                    docId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-                val type = split[0]
-
-                if ("primary".equals(type, ignoreCase = true)) {
-                    return Environment.getExternalStorageDirectory().toString() + "/" + split[1]
-                }
-
-                // TODO handle non-primary volumes
-            } else if (isDownloadsDocument(uri)) {
-                val id = DocumentsContract.getDocumentId(uri)
-                val contentUri = ContentUris.withAppendedId(
-                    "content://downloads/public_downloads".toUri(), id.toLong()
-                )
-
-                return getDataColumn(contentUri, null, null)
-            } else if (isMediaDocument(uri)) {
-                val docId = DocumentsContract.getDocumentId(uri)
-                val split: Array<String?> =
-                    docId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-                val type = split[0]
-
-                var contentUri: Uri? = null
-                when (type) {
-                    "image" -> {
-                        contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                    }
-                    "video" -> {
-                        contentUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                    }
-                    "audio" -> {
-                        contentUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-                    }
-                }
-
-                val selection = "_id=?"
-                val selectionArgs = arrayOf(
-                    split[1]
-                )
-
-                return getDataColumn(contentUri!!, selection, selectionArgs)
-            }
-        } else if ("content".equals(uri.scheme, ignoreCase = true)) {
-            // Return the remote address
-
-            if (isGooglePhotosUri(uri)) return uri.lastPathSegment
-
-            return getDataColumn(uri, null, null)
-        } else if ("file".equals(uri.scheme, ignoreCase = true)) {
-            return uri.path
-        }
-        return null
-    }
-
-    /**
-     * Get the value of the data column for this Uri. This is useful for
-     * MediaStore Uris, and other file-based ContentProviders.
-     * 
-     * @param uri           The Uri to query.
-     * @param selection     (Optional) Filter used in the query.
-     * @param selectionArgs (Optional) Selection arguments used in the query.
-     * @return The value of the _data column, which is typically a file path.
-     */
-    private fun getDataColumn(
-        uri: Uri, selection: String?,
-        selectionArgs: Array<String?>?
-    ): String? {
-        var cursor: Cursor? = null
-        val column = "_data"
-        val projection = arrayOf<String?>(
-            column
-        )
-
-        try {
-            cursor = this.requireActivity().contentResolver.query(
-                uri, projection, selection, selectionArgs,
-                null
-            )
-            if (cursor != null && cursor.moveToFirst()) {
-                val index = cursor.getColumnIndexOrThrow(column)
-                return cursor.getString(index)
-            }
-        } finally {
-            cursor?.close()
-        }
-        return null
-    }
-
-
-    /**
-     * @param uri The Uri to check.
-     * @return Whether the Uri authority is ExternalStorageProvider.
-     */
-    private fun isExternalStorageDocument(uri: Uri): Boolean {
-        return "com.android.externalstorage.documents" == uri.authority
-    }
-
-    /**
-     * @param uri The Uri to check.
-     * @return Whether the Uri authority is DownloadsProvider.
-     */
-    private fun isDownloadsDocument(uri: Uri): Boolean {
-        return "com.android.providers.downloads.documents" == uri.authority
-    }
-
-    /**
-     * @param uri The Uri to check.
-     * @return Whether the Uri authority is MediaProvider.
-     */
-    private fun isMediaDocument(uri: Uri): Boolean {
-        return "com.android.providers.media.documents" == uri.authority
-    }
-
-    /**
-     * @param uri The Uri to check.
-     * @return Whether the Uri authority is Google Photos.
-     */
-    private fun isGooglePhotosUri(uri: Uri): Boolean {
-        return "com.google.android.apps.photos.content" == uri.authority
-    }
-
 
     /////////////////////////////////////////////////////////////////////////
     // Misc utility stuff

@@ -49,7 +49,7 @@ class UrlContextMenu : BasePopupMenu<UrlMenuAction>() {
         val view = super.onCreateView(inflater, container, savedInstanceState)
         titleText = view?.findViewById(R.id.actionTitle)
         subheading = view?.findViewById(R.id.title_subheading)
-        // tiny title text for long URLs - need to reapply the colour set in the xml
+        // tiny title text for long URLs - need to reapply the color set in the XML
         titleText?.setTextAppearance(
             context,
             androidx.appcompat.R.style.TextAppearance_AppCompat_Small
@@ -70,7 +70,13 @@ class UrlContextMenu : BasePopupMenu<UrlMenuAction>() {
             awfulActions.add(UrlMenuAction.DOWNLOAD_IMAGE)
         }
         awfulActions.add(UrlMenuAction.OPEN_URL)
+        if (isImage) {
+            awfulActions.add(UrlMenuAction.COPY_IMAGE)
+        }
         awfulActions.add(UrlMenuAction.COPY_LINK_URL)
+        if (isImage) {
+            awfulActions.add(UrlMenuAction.SHARE_IMAGE)
+        }
         awfulActions.add(UrlMenuAction.SHARE_URL)
 
         return awfulActions
@@ -87,8 +93,10 @@ class UrlContextMenu : BasePopupMenu<UrlMenuAction>() {
             UrlMenuAction.DOWNLOAD_IMAGE -> parent.enqueueDownload(url.toUri())
             UrlMenuAction.PLAY_GIF, UrlMenuAction.SHOW_INLINE -> parent.showImageInline(url)
             UrlMenuAction.COPY_LINK_URL -> parent.copyToClipboard(url)
+            UrlMenuAction.COPY_IMAGE -> parent.copyImage(url)
             UrlMenuAction.OPEN_URL -> parent.startUrlIntent(url)
             UrlMenuAction.SHARE_URL -> startActivity(parent.createShareIntent(url))
+            UrlMenuAction.SHARE_IMAGE -> parent.shareImage(url)
             UrlMenuAction.DISPLAY_IMAGE -> parent.displayImage(url)
         }
     }
@@ -136,6 +144,8 @@ class UrlContextMenu : BasePopupMenu<UrlMenuAction>() {
         PLAY_GIF(R.drawable.ic_movie_dark, "Play .gif"),
         SHOW_INLINE(R.drawable.ic_area_close_dark, "Show Image inline"),
         DOWNLOAD_IMAGE(R.drawable.ic_file_download_dark, "Download Image"),
+        SHARE_IMAGE(R.drawable.ic_share_dark, "Share Image"),
+        COPY_IMAGE(R.drawable.ic_insert_link_dark, "Copy Image"),
         OPEN_URL(R.drawable.ic_open_in_app_dark, "Open URL"),
         COPY_LINK_URL(R.drawable.ic_insert_link_dark, "Copy URL"),
         SHARE_URL(R.drawable.ic_share_dark, "Share URL")

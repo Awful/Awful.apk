@@ -56,6 +56,7 @@ object Constants {
     const val FUNCTION_REPORT: String = "$BASE_URL/modalert.php"
     const val FUNCTION_POSTINGS: String = "$BASE_URL/postings.php"
     const val FUNCTION_MODQUEUE: String = "$BASE_URL/modqueue.php"
+    const val FUNCTION_POLL: String = "$BASE_URL/poll.php"
     const val FUNCTION_NEW_THREAD: String = "$BASE_URL/newthread.php"
 
     const val PATH_FORUM: String = "forumdisplay.php"
@@ -76,6 +77,8 @@ object Constants {
     const val ACTION_TOGGLE_THREAD_LOCKED: String = "openclosethread"
     const val ACTION_REQUEST_PROBATION: String = "request_probation"
     const val ACTION_REQUEST_BAN: String = "request_ban"
+    const val ACTION_POLL_VOTE: String = "pollvote"
+    const val ACTION_SHOW_RESULTS: String = "showresults"
 
     const val PARAM_USER_ID: String = "userid"
     const val PARAM_USERNAME: String = "username"
@@ -92,6 +95,7 @@ object Constants {
     const val PARAM_VOTE: String = "vote"
     const val PARAM_POST_ID: String = "postid"
     const val PARAM_TARGET_POST_ID: String = "tpostid"
+    const val PARAM_POLL_ID: String = "pollid"
     const val PARAM_USERLIST: String = "userlist"
     const val PARAM_FORMKEY: String = "formkey"
     const val PARAM_FORM_COOKIE: String = "form_cookie"
@@ -241,7 +245,6 @@ object Constants {
 
     const val AWFUL_PERMISSION_READ_EXTERNAL_STORAGE: Int = 123
     const val AWFUL_PERMISSION_WRITE_EXTERNAL_STORAGE: Int = 124
-    const val AWFUL_PERMISSION_READ_MEDIA_IMAGES: Int = 125
 
     enum class POST_ICON_REQUEST_TYPES {
         FORUM_POST, PM

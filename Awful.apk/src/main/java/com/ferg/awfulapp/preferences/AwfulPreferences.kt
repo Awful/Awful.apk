@@ -173,6 +173,8 @@ class AwfulPreferences private constructor(
     var forumIndexShowSections: Boolean = false
     var forumIndexShowSubtitles: Boolean = false
     var forumIndexHideSubforums: Boolean = false
+    @JvmField
+    var forumIndexShowTags: Boolean = false
 
     //EXPERIMENTAL STUFF
     var inlineYoutube: Boolean = false
@@ -295,6 +297,7 @@ class AwfulPreferences private constructor(
         showAllSpoilers = getPreference(BooleanPreference.SHOW_ALL_SPOILERS, false)
         threadInfo_Rating = getPreference(BooleanPreference.THREAD_INFO_RATING, true)
         threadInfo_Tag = getPreference(BooleanPreference.THREAD_INFO_TAG, true)
+        forumIndexShowTags = getPreference(BooleanPreference.FORUM_INDEX_SHOW_TAGS, true)
         highlightYourThreads = getPreference(BooleanPreference.HIGHLIGHT_YOUR_THREADS, true)
         imgurAccount = getPreference(StringPreference.IMGUR_ACCOUNT, null as String?)
         imgurAccountToken = getPreference(StringPreference.IMGUR_ACCOUNT_TOKEN, null as String?)
@@ -424,18 +427,21 @@ class AwfulPreferences private constructor(
 
     fun upgradePreferences() {
         if (currPrefVersion < PREFERENCES_VERSION) {
-            when (currPrefVersion) {
-                0 -> {
-                    // Get the current value of the obsolete preference, then remove it
-                    val obsoleteKey = "new_threads_first"
-                    val newThreadsFirst = sharedPrefs.getBoolean(obsoleteKey, false)
-                    sharedPrefs.edit { remove(obsoleteKey) }
-                    // transfer the value to the new key
-                    setPreference(BooleanPreference.NEW_THREADS_FIRST_UCP, newThreadsFirst)
-                    newThreadsFirstUCP = newThreadsFirst
-                }
+            if (currPrefVersion < 1) {
+                // Get the current value of the obsolete preference, then remove it
+                val obsoleteKey = "new_threads_first"
+                val newThreadsFirst = sharedPrefs.getBoolean(obsoleteKey, false)
+                sharedPrefs.edit { remove(obsoleteKey) }
+                // transfer the value to the new key
+                setPreference(BooleanPreference.NEW_THREADS_FIRST_UCP, newThreadsFirst)
+                newThreadsFirstUCP = newThreadsFirst
+            }
 
-                else -> {}
+            if (currPrefVersion < 2) {
+                val newForumTagKey = mResources.getString(R.string.pref_key_forum_index_show_tags)
+                val threadTagKey = mResources.getString(R.string.pref_key_thread_info_tag)
+                val showForumTags = sharedPrefs.getBoolean(threadTagKey, true)
+                sharedPrefs.edit { putBoolean(newForumTagKey, showForumTags) }
             }
 
             //update the preferences so this doesn't run again
@@ -606,7 +612,7 @@ class AwfulPreferences private constructor(
         var awfulPrefsInstance: AwfulPreferences? = null
             private set
 
-        private const val PREFERENCES_VERSION = 1
+        private const val PREFERENCES_VERSION = 2
 
         @JvmStatic
         fun getInstance(context: Context): AwfulPreferences {

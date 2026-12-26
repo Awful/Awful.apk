@@ -33,9 +33,11 @@ import com.ferg.awfulapp.preferences.AwfulPreferences
 import com.ferg.awfulapp.task.AwfulRequest.Parameters.GetParams
 import com.ferg.awfulapp.task.AwfulRequest.Parameters.PostParams
 import com.ferg.awfulapp.util.AwfulError
+import com.ferg.awfulapp.util.AttachmentUtils
 import org.apache.http.HttpEntity
 import org.apache.http.entity.ContentType
 import org.apache.http.entity.mime.MultipartEntityBuilder
+import org.apache.http.entity.mime.content.AbstractContentBody
 import org.apache.http.entity.mime.content.FileBody
 import org.apache.http.entity.mime.content.StringBody
 import org.jsoup.Jsoup
@@ -45,6 +47,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.net.HttpCookie
 import androidx.core.net.toUri
 import androidx.core.content.edit
@@ -77,17 +80,18 @@ abstract class AwfulRequest<T>(protected val context: Context, private val baseU
      * Represents parameters to be added to the final request.
      * The concrete type depends on whether this is a GET or POST request.
      */
-    protected val parameters: Parameters = if (isPostRequest) PostParams() else GetParams()
+    protected val parameters: Parameters =
+        if (isPostRequest) PostParams(context.contentResolver) else GetParams()
 
 
     protected sealed class Parameters {
         /** add a simple key/value parameter to this request */
         abstract fun add(key: String, value: String)
 
-        /** add a file to this request by specifying its path */
+        /** add a file to this request by specifying its path or content URI */
         abstract fun attachFile(key: String, filePath: String)
 
-        class PostParams : Parameters() {
+        class PostParams(private val contentResolver: ContentResolver) : Parameters() {
             val params: MultipartEntityBuilder = MultipartEntityBuilder.create()
             val httpEntity: HttpEntity by lazy { params.build() }
 
@@ -96,7 +100,34 @@ abstract class AwfulRequest<T>(protected val context: Context, private val baseU
             }
 
             override fun attachFile(key: String, filePath: String) {
-                params.addPart(key, FileBody(File(filePath)))
+                val uri = filePath.toUri()
+                if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                    params.addPart(key, UriContentBody(uri, contentResolver))
+                } else {
+                    params.addPart(key, FileBody(File(filePath)))
+                }
+            }
+        }
+
+        private class UriContentBody(
+            private val uri: Uri,
+            private val resolver: ContentResolver
+        ) : AbstractContentBody(ContentType.create(resolver.getType(uri) ?: "application/octet-stream")) {
+            private val metadata = AttachmentUtils.getOpenableFileName(resolver, uri)
+
+            override fun getFilename(): String =
+                metadata?.let { File(it).name }?.takeIf { it.isNotBlank() }
+                    ?: uri.lastPathSegment?.takeIf { it.isNotBlank() }
+                    ?: "attachment"
+
+            override fun getContentLength(): Long = -1
+
+            override fun getTransferEncoding(): String = "binary"
+
+            override fun writeTo(outputStream: OutputStream) {
+                val input = resolver.openInputStream(uri)
+                    ?: throw IOException("Unable to open selected attachment")
+                input.use { it.copyTo(outputStream) }
             }
         }
 

@@ -26,6 +26,7 @@ import com.ferg.awfulapp.NavigationEventHandler
 import com.ferg.awfulapp.R
 import com.ferg.awfulapp.preferences.AwfulPreferences
 import com.ferg.awfulapp.preferences.SettingsActivity
+import com.ferg.awfulapp.util.AwfulUtils.applySystemBarInsets
 import kotlin.concurrent.Volatile
 
 /**
@@ -164,6 +165,8 @@ abstract class SettingsFragment : PreferenceFragmentCompat(), NavigationEventHan
     ): View {
         val result = super.onCreateView(inflater, container, savedInstanceState)
 
+        result.findViewById<RecyclerView>(androidx.preference.R.id.recycler_view)
+            ?.applySystemBarInsets(bottom = true)
         (activity as AwfulActivity).setPreferredFont(result)
 
         return result

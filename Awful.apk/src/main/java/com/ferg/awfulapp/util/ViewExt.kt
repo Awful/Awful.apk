@@ -1,12 +1,36 @@
 package com.ferg.awfulapp.util
 
 import android.app.Activity
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import androidx.fragment.app.Fragment
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isGone
+import com.ferg.awfulapp.provider.AwfulTheme
+import com.ferg.awfulapp.provider.ColorProvider
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
+
+fun FloatingActionButton.updateAwfulFabTheme(forumId: Int? = null) {
+    val theme = AwfulTheme.forForum(forumId)
+    backgroundTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON.getColor(forumId))
+    imageTintList = ColorStateList.valueOf(ColorProvider.JUST_POST_BUTTON_FONT.getColor(forumId))
+    foreground = if (theme == AwfulTheme.OLED || theme == AwfulTheme.CUSTOM_OLED) {
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.TRANSPARENT)
+            setStroke(
+                (2 * resources.displayMetrics.density).toInt(),
+                ColorProvider.JUST_POST_BUTTON_FONT.getColor(forumId)
+            )
+        }
+    } else {
+        null
+    }
+}
 
 fun View.isVisible() = (this.visibility == View.VISIBLE)
 fun View.isHidden() = (this.isInvisible || this.isGone)

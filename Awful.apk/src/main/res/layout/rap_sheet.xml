@@ -1,38 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layout_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/background"
-    android:orientation="vertical">
+    android:background="?attr/background">
 
-    <com.ferg.awfulapp.widget.AwfulProgressBar
-        android:id="@+id/progress_bar"
-        android:layout_width="fill_parent"
-        android:layout_height="4dp"
-        android:visibility="gone"/>
-
-    <com.ferg.awfulapp.widget.AwfulRefreshLayout
-        android:id="@+id/swipe_refresh_layout"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        app:srl_direction="both">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <com.ferg.awfulapp.webview.AwfulWebView
-            android:id="@+id/web_view"
+        <com.ferg.awfulapp.widget.AwfulRefreshLayout
+            android:id="@+id/swipe_refresh_layout"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            />
-    </com.ferg.awfulapp.widget.AwfulRefreshLayout>
+            app:srl_direction="both">
 
-    <com.ferg.awfulapp.widget.PageBar
-        android:id="@+id/page_bar"
+            <com.ferg.awfulapp.webview.AwfulWebView
+                android:id="@+id/web_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </com.ferg.awfulapp.widget.AwfulRefreshLayout>
+
+        <com.ferg.awfulapp.widget.PageBar
+            android:id="@+id/page_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <com.ferg.awfulapp.widget.AwfulProgressBar
+        android:id="@+id/progress_bar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        />
-
-</LinearLayout>
+        android:layout_height="4dp"
+        android:layout_gravity="top"
+        android:visibility="gone" />
+</FrameLayout>

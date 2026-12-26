@@ -107,7 +107,7 @@ object AwfulForum : AwfulPagedItem() {
     ) {
         // get the threads on a (normal) forum page, index them and store
         val threads = AwfulThread.parseForumThreads(page, forumId, forumPageToIndex(pageNumber))
-        deletePageOfThreads(forumId, pageNumber, contentInterface)
+        deletePageOfThreads(forumId, pageNumber, threads, contentInterface)
         insertThreads(threads, contentInterface)
 
         // update page count for forum
@@ -166,10 +166,28 @@ object AwfulForum : AwfulPagedItem() {
     }
 
 
-    private fun deletePageOfThreads(forumId: Int, pageNum: Int, resolver: ContentResolver) {
+    private fun deletePageOfThreads(
+        forumId: Int,
+        pageNum: Int,
+        currentThreads: List<ContentValues>,
+        resolver: ContentResolver
+    ) {
         if (forumId == Constants.USERCP_ID) {
             throw RuntimeException("This method deletes threads from forums, not the bookmarks table!")
         }
+        // spare the threads still on the page - those get updated in place, so columns the thread
+        // list doesn't provide (e.g. poll data) survive a refresh
+        val currentIds = currentThreads.mapNotNull { it.getAsInteger(AwfulThread.ID)?.toString() }
+        val stillOnPage = if (currentIds.isEmpty()) {
+            ""
+        } else {
+            " AND ${AwfulThread.ID} NOT IN (${currentIds.joinToString(",") { "?" }})"
+        }
+        val selectionArgs = arrayOf(
+            forumId.toString(),
+            forumPageToIndex(pageNum).toString(),
+            forumPageToIndex(pageNum + 1).toString()
+        ) + currentIds.toTypedArray()
         resolver.delete(
             AwfulThread.CONTENT_URI,
             String.format(
@@ -177,8 +195,8 @@ object AwfulForum : AwfulPagedItem() {
                 AwfulThread.FORUM_ID,
                 AwfulThread.INDEX,
                 AwfulThread.INDEX
-            ),
-            int2StrArray(forumId, forumPageToIndex(pageNum), forumPageToIndex(pageNum + 1))
+            ) + stillOnPage,
+            selectionArgs
         )
     }
 
